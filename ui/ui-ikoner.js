@@ -35,6 +35,7 @@ const S = {
   brynje: `<path d="m8 3 4 2 4-2 5 4-2 5-2-1v10H7V11l-2 1-2-5z"/><path ${M} d="M12 6v14M8 11h8M8 15h8"/>`,
   kappe: `<path d="M12 2c4 0 4 4 4 5 4 3 5 9 5 14-5 1-13 1-18 0 0-5 1-11 5-14 0-1 0-5 4-5z"/><path ${M} d="M12 9v12M8 8c2 2 6 2 8 0"/><circle cx="12" cy="9.500" r="1.500" fill="#f2c14e"/>`,
   saek: `<path d="M8 3h8l-1.500 4C20 10 21 14 20 18c-.7 3-3 3-8 3s-7.300 0-8-3c-1-4 0-8 5.500-11z"/><path fill="none" stroke="#e8cf9c" stroke-width="1.800" stroke-linecap="round" d="M8.500 7.500h7M15 8l2 4"/>`,
+  port: `<path d="M2 6l2-4 2 4v15H2zM18 6l2-4 2 4v15h-4z"/><path d="M7 8.500l5-1.500 5 1.500V20H7z" fill="#d09a5c"/><path ${M} d="M12 7v13M7 11.500h10M7 17l5-5.500M17 17l-5-5.500"/>`,
   mur: `<path d="M3 7l2-4 2 4v14H3zM8 7l2-4 2 4v14H8zM13 7l2-4 2 4v14h-4zM18 7l1.700-4L21.500 7v14H18z"/><path ${M} d="M2 11h20M2 17h20"/>`,
   pigge: `<path d="m2 20 6-16 1 16zM9.500 20 13 3l2 17zM16 20l6-14-1 14z"/><path d="M2 19h20v2.500H2z" opacity=".7"/>`,
   saks: `<path d="M3 14c2-9 16-9 18 0l-2.500-1L17 16l-2-3-1.500 3-1.500-3-1.500 3L9 13l-2 3-1.500-3z" fill="#cfd3cd"/><path d="M3 17h18l-2 4H5z" fill="#8f948f"/>`,
@@ -78,7 +79,7 @@ const S = {
   pote: `<ellipse cx="12" cy="16" rx="5" ry="4.500"/><ellipse cx="5" cy="11" rx="2" ry="2.700"/><ellipse cx="9.500" cy="6.500" rx="2" ry="2.800"/><ellipse cx="14.500" cy="6.500" rx="2" ry="2.800"/><ellipse cx="19" cy="11" rx="2" ry="2.700"/>`,
 };
 const REDSK = { spyd: 'spyd', stjernelanse: 'spyd', tordenlanse: 'spyd', segl: 'segl', gloedesvaerd: 'svaerd', bue: 'bue', giftbue: 'bue', armbroest: 'armbroest', stjernekaster: 'kaster' };
-const FARVE = { log: '#a8713f', dunk: '#c9a24a', toende: '#7d5a3a', tandhjul: '#aab2ae', skind: '#b98a56', klaede: '#c9bfa6', krystal: '#a04cc4', klump: '#6b6a78', froe: '#d9c58f', koed: '#c4504c', fisk: '#7fa0a8', roe: '#c9739b', skaal: '#9a5230', pil: '#c73a4b', noegle: '#cfd3cd', brynje: '#a88a62', kappe: '#5c7f8f', saek: '#a8804f', armbroest: '#aab2ae', svaerd: '#ff9a4a', mur: '#a8713f', pigge: '#b98a56', torn: '#93a36a', taarn: '#a8713f', lynstang: '#cfd3cd', gryde: '#7b8486', hus: '#b98a56', seng: '#a8713f', varde: '#98a09a', rune: '#a9b3ad', lur: '#d99a4a', klokke: '#d99a4a' };
+const FARVE = { log: '#a8713f', dunk: '#c9a24a', toende: '#7d5a3a', tandhjul: '#aab2ae', skind: '#b98a56', klaede: '#c9bfa6', krystal: '#a04cc4', klump: '#6b6a78', froe: '#d9c58f', koed: '#c4504c', fisk: '#7fa0a8', roe: '#c9739b', skaal: '#9a5230', pil: '#c73a4b', noegle: '#cfd3cd', brynje: '#a88a62', kappe: '#5c7f8f', saek: '#a8804f', armbroest: '#aab2ae', svaerd: '#ff9a4a', mur: '#a8713f', port: '#a8713f', pigge: '#b98a56', torn: '#93a36a', taarn: '#a8713f', lynstang: '#cfd3cd', gryde: '#7b8486', hus: '#b98a56', seng: '#a8713f', varde: '#98a09a', rune: '#a9b3ad', lur: '#d99a4a', klokke: '#d99a4a' };
 export const svg = (i, f) => `<svg class="ik" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"${f || FARVE[i] ? ` style="color:${f || FARVE[i]}"` : ''}>${S[i] || S.kasse}</svg>`;
 export const findes = i => !!S[i];
 // Ikon for en ting, et redskab, et byggeri, en seng eller et bålsalt ud fra dens id.

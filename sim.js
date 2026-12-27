@@ -92,7 +92,7 @@ const vaegtet = l => { let q = R() * l.reduce((a, b) => a + b[1], 0); for (const
 
 // mig: den lokale spillers id. Inde i motoren er P altid den spiller, reglen gælder for lige nu.
 // Byggegitteret i lejren: feltets side, et hegns halve længde og bygningernes halve grundflade (efter modellerne)
-const GITTER = 1.75, HEGN = 1.75, FOD = { mur: [1.75, .2], pigge: [.87, .8], saks: [.55, .5], klokke: [1.5, .2], taarn: [1.15, 1.15], lynstang: [.55, .5], bed: [1, .7], gryde: [.7, .7], savbuk: [1.05, .9], kvaern: [.8, .7], toerre: [1, .45], varde: [.7, .65], lygtepael: [.15, .15], taeppe: [1.35, .7], bord: [1.3, 1.1], krans: [.75, .15] };
+const GITTER = 1.75, HEGN = 1.75, FOD = { mur: [1.75, .2], port: [1.75, .2], pigge: [.87, .8], saks: [.55, .5], klokke: [1.5, .2], taarn: [1.15, 1.15], lynstang: [.55, .5], bed: [1, .7], gryde: [.7, .7], savbuk: [1.05, .9], kvaern: [.8, .7], toerre: [1, .45], varde: [.7, .65], lygtepael: [.15, .15], taeppe: [1.35, .7], bord: [1.3, 1.1], krans: [.75, .15] };
 export function motor(S, W, mig = S.spillere[0].id) {
   const find = id => S.spillere.find(p => p.id === id), lokal = () => find(mig) || S.spillere[0], T = D.TEKST, SK = D.SKYGGER;
   let P = lokal(); for (const [k, g] of [['p', lokal], ['taske', () => lokal().taske]]) Object.defineProperty(S, k, { get: g, configurable: true, enumerable: false });
@@ -143,7 +143,19 @@ export function motor(S, W, mig = S.spillere[0].id) {
     o.x = x; o.z = z;
   }
   const murAfst = (b, x, z) => { const c = Math.cos(b.a), s = Math.sin(b.a), lx = (x - b.x) * c - (z - b.z) * s, lz = (x - b.x) * s + (z - b.z) * c; return hyp(Math.max(0, Math.abs(lx) - D.BYG.mur.mur), lz); };
-  const murVed = (x, z) => S.bygget.find(b => b.k === 'mur' && murAfst(b, x, z) < .75);
+  const erHegn = k => k === 'mur' || k === 'port', PORT_R = 2.4, KROP = .35;
+  // Porten åbner for spillere, der er tæt på. Hver enhed regner det selv ud, så intet skal sendes. En åben port slipper også fjender ind.
+  const portAaben = b => b.k === 'port' && S.spillere.some(p => !p.vaek && !p.nede && !p.ude && p.zone === 'over' && hyp(p.x - b.x, p.z - b.z) < PORT_R);
+  const murVed = (x, z) => S.bygget.find(b => erHegn(b.k) && murAfst(b, x, z) < .75 && !portAaben(b));
+  // Med en port i lejren holder hegnene også spillerne ude. Uden port kan man gå igennem dem, så ingen bliver lukket ude af en gammel lejr.
+  function hegnStop(o, x0, z0) {
+    if (!S.bygget.some(b => b.k === 'port')) return;
+    for (let i = 0; i < 2; i++) for (const b of S.bygget) if (erHegn(b.k) && Math.abs(b.x - o.x) < 4 && Math.abs(b.z - o.z) < 4) {
+      const c = Math.cos(b.a), s = Math.sin(b.a), dx = o.x - b.x, dz = o.z - b.z, lx = dx * c - dz * s, lz = dx * s + dz * c, l0 = (x0 - b.x) * s + (z0 - b.z) * c;
+      if (Math.abs(lx) > HEGN || b.k === 'port' && Math.abs(lx) < HEGN - .45) continue; const side = (l0 || lz) < 0 ? -1 : 1; if (lz * side >= KROP || Math.abs(l0) > 3) continue;
+      const d = KROP * side - lz; o.x += d * s; o.z += d * c;
+    }
+  }
   // ---------- byggegitter ----------
   // Bålet står i et gitterpunkt. Et hegn er to felter langt, så dets ender altid rammer gitterpunkter.
   const KV = Math.PI / 2, fod = k => FOD[k] || [.7, .7], ens = (a, b, d) => Math.abs(Math.sin((a - b) * d / 2)) < .01; // ens: samme vinkel, når der er d ens drejninger på en omgang
@@ -154,26 +166,30 @@ export function motor(S, W, mig = S.spillere[0].id) {
   }
   function stoeder(a, b) {
     if (a.k === 'taeppe' || b.k === 'taeppe') return a.k === b.k && overlap(a, b); // et tæppe må ligge under alt andet
-    if (a.k !== 'mur' || b.k !== 'mur') return overlap(a, b);
+    if (!erHegn(a.k) || !erHegn(b.k)) return overlap(a, b);
     const dx = b.x - a.x, dz = b.z - a.z; if (hyp(dx, dz) < .9) return true; if (Math.abs(Math.sin(a.a - b.a)) > .3) return false; // hjørner og T-led er i orden
     const c = Math.cos(a.a), s = -Math.sin(a.a); return Math.abs(dx * -s + dz * c) < .6 && Math.abs(dx * c + dz * s) < HEGN * 2 - .3;
   }
   const paaGitter = b => ens(b.a, 0, 4) && [b.x, b.z].every(v => Math.abs(v / GITTER - Math.round(v / GITTER)) < .01);
+  const bytter = (q, b) => q.k === 'port' && b.k === 'mur' && hyp(q.x - b.x, q.z - b.z) < .05 && ens(q.a, b.a, 2); // en port kan sættes i stedet for et hegn
   function hvorforIkke(q) {
-    const d = hyp(q.x, q.z), hegn = q.k === 'mur', c = Math.cos(q.a) * 1.5, s = -Math.sin(q.a) * 1.5;
+    const d = hyp(q.x, q.z), hegn = erHegn(q.k), c = Math.cos(q.a) * 1.5, s = -Math.sin(q.a) * 1.5;
     if (d < 3 || hegn && [-1, 1].some(i => hyp(q.x + c * i, q.z + s * i) < 2)) return 'Too close to the fire';
     if (q.k !== 'varde' && q.k !== 'lygtepael' && d > 45) return 'Too far from the fire';
     if (vanddybde(q.x, q.z)) return 'You cannot build in water';
     if (hegn ? [-1, 0, 1].some(i => { const o = spaerret(q.x + c * i, q.z + s * i, .2); return o && o.t === undefined; }) : spaerret(q.x, q.z, .3)) return 'Something is in the way'; // et hegn må gå forbi et træ
-    if (S.bygget.some(b => stoeder(q, b))) return 'Something is in the way';
+    if (S.bygget.some(b => stoeder(q, b) && !bytter(q, b))) return 'Something is in the way';
     return '';
   }
   function byggeplads(k, x, z, a) { // samme svar til forhåndsvisning og regler; et svar, der sendes ind igen, giver sig selv
-    x = +x || 0; z = +z || 0; a = +a || 0; const ud = (q, grund = hvorforIkke(q)) => ({ x: q.x, z: q.z, a: q.a, ok: !grund, grund }), trin = k === 'mur' ? KV : KV / 2, g = { k, x: Math.round(x / GITTER) * GITTER, z: Math.round(z / GITTER) * GITTER, a: Math.round(a / trin) * trin };
-    if (k !== 'mur' || hyp(g.x - x, g.z - z) < .001 && ens(g.a, a, 4)) return ud(g);
-    const kand = []; for (const b of S.bygget) if (b.k === 'mur' && !paaGitter(b) && hyp(b.x - x, b.z - z) < 7) { // gamle hegn uden for gitteret: byg videre fra enden
+    x = +x || 0; z = +z || 0; a = +a || 0; const ud = (q, grund = hvorforIkke(q)) => ({ x: q.x, z: q.z, a: q.a, ok: !grund, grund, bytter: !grund && S.bygget.some(b => bytter({ ...q, k }, b)) }), trin = erHegn(k) ? KV : KV / 2, g = { k, x: Math.round(x / GITTER) * GITTER, z: Math.round(z / GITTER) * GITTER, a: Math.round(a / trin) * trin };
+    // et hegn tæt på sigtet bliver til porten
+    const byt = k !== 'port' ? null : S.bygget.filter(b => b.k === 'mur').map(b => ({ b, d: hyp(b.x - x, b.z - z) })).filter(q => q.d < 1.9).sort((p, q) => p.d - q.d).map(({ b }) => ({ k, x: b.x, z: b.z, a: b.a + Math.round((a - b.a) / Math.PI) * Math.PI })).find(q => !hvorforIkke(q));
+    if (byt && hyp(byt.x - x, byt.z - z) < .001 && ens(byt.a, a, 2)) return ud(byt);
+    if (!erHegn(k) || hyp(g.x - x, g.z - z) < .001 && ens(g.a, a, 4)) return ud(g);
+    const kand = []; for (const b of S.bygget) if (erHegn(b.k) && !paaGitter(b) && hyp(b.x - x, b.z - z) < 7) { // gamle hegn uden for gitteret: byg videre fra enden
       const v = b.a + Math.round((a - b.a) / KV) * KV, lige = Math.abs(Math.sin(v - b.a)) < .1; for (const e of [-1, 1]) { const ex = b.x + Math.cos(b.a) * HEGN * e, ez = b.z - Math.sin(b.a) * HEGN * e; for (const i of [-1, 1]) { const q = { k, x: ex + Math.cos(v) * HEGN * i, z: ez - Math.sin(v) * HEGN * i, a: v }; if (lige && hyp(q.x - b.x, q.z - b.z) < 1) continue; q.d = hyp(q.x - x, q.z - z); if (q.d < 1.9) kand.push(q); } } }
-    kand.sort((p, q) => p.d - q.d); const n = kand[0]; if (!n) return ud(g); if (n.d < .001) return ud(n);
+    kand.sort((p, q) => p.d - q.d); const n = kand[0]; if (n?.d < .001) return ud(n); if (byt) return ud(byt); if (!n) return ud(g);
     return ud(kand.find(q => !hvorforIkke(q)) || n);
   }
   function skadByg(b, d) { b.hp -= d; sig('hak', { x: b.x, z: b.z }); if (b.hp <= 0) { S.bygget.splice(S.bygget.indexOf(b), 1); sig('braek', { x: b.x, z: b.z }); raab(D.BYG[b.k].n + ' was destroyed', 1); } }
@@ -373,7 +389,7 @@ export function motor(S, W, mig = S.spillere[0].id) {
     // P.fart er reglernes fart og skifter straks. P.vx og P.vz er den virkelige fart, der bygges op og bremses.
     let tx = 0, tz = 0; if (k) { const q = hyp(ind.x, ind.z) || 1, l = Math.min(1, q); tx = ind.x / q * v * l; tz = ind.z / q * v * l; P.fart = v * l; } else P.fart = 0;
     const ex = tx - (P.vx || 0), ez = tz - (P.vz || 0), ed = hyp(ex, ez), acc = (P.stoed > 0 ? 400 : !k ? B.brems : B.op) * (v > 10 ? 3 : 1) * (vand ? .6 : 1) * dt, f = ed > acc ? acc / ed : 1, vx0 = P.vx || 0, vz0 = P.vz || 0; P.vx = vx0 + ex * f; P.vz = vz0 + ez * f;
-    if (P.vx || P.vz) { const mx = (vx0 + P.vx) / 2 * dt, mz = (vz0 + P.vz) / 2 * dt; if (over) flyt(P, mx, mz, .4, sn.flyv && p === lokal()); else gaaDyb(mx, mz); }
+    if (P.vx || P.vz) { const mx = (vx0 + P.vx) / 2 * dt, mz = (vz0 + P.vz) / 2 * dt; if (over) { const x0 = P.x, z0 = P.z, fl = sn.flyv && p === lokal(); flyt(P, mx, mz, .4, fl); if (!fl) hegnStop(P, x0, z0); } else gaaDyb(mx, mz); }
     if (k && !P.laas) { const d = angd(Math.atan2(tx, tz), P.a); P.a += cl(d * (1 - Math.exp(-B.drej * dt)), -(sp ? B.drejLoeb : B.drejMaks) * dt, (sp ? B.drejLoeb : B.drejMaks) * dt); }
     if (over) for (const m of S.dyr) {
       if (m.k === 'noekken' && m.maal === P.id) { const s = naerSoe(m).s, d = hyp(s.x - P.x, s.z - P.z), [a, b] = SK.noekken.traek, t = (a + (b - a) * (m.op || 0) / 100) * dt; if (d > 1) flyt(P, (s.x - P.x) / d * t, (s.z - P.z) / d * t, .4, d < s.r + 1); }
@@ -499,7 +515,8 @@ export function motor(S, W, mig = S.spillere[0].id) {
     baenk() { const p = D.BAENK[S.baenk + 1]; if (!p || !iLejr() || !raad(p)) return; betal(p); S.baenk++; raab('The workbench is now level ' + S.baenk); sig('fanfare'); if (S.baenk === 3) bedrift('baenk3'); },
     saet(k, x, z, a) {
       if (!Object.hasOwn(D.BYG, k) || !P.taske['byg:' + k] || P.zone !== 'over' || !(hyp(x - P.x, z - P.z) <= 8)) return false;
-      const q = byggeplads(k, x, z, a); if (!q.ok) { besked(q.grund, 1); return false; } if (S.bygget.length >= 120) { besked('The camp cannot hold any more', 1); return false; }
+      const q = byggeplads(k, x, z, a); if (!q.ok) { besked(q.grund, 1); return false; } const gl = q.bytter ? S.bygget.find(b => bytter({ ...q, k }, b)) : null; if (!gl && S.bygget.length >= 120) { besked('The camp cannot hold any more', 1); return false; }
+      if (gl) { S.bygget.splice(S.bygget.indexOf(gl), 1); P.taske['byg:mur'] = (P.taske['byg:mur'] || 0) + 1; }
       if (!--P.taske['byg:' + k]) delete P.taske['byg:' + k]; const hp = D.BYG[k].hp * (kl('vogter') ? 1 + .3 * trinF() : 1); S.bygget.push({ id: S.uid++, k, x: q.x, z: q.z, a: q.a, hp, maks: hp }); skete('byg'); sig('lav', { byg: 1, x: q.x, z: q.z }); return true;
     },
     riv() { const b = S.bygget.map(b => ({ b, d: dist(b, P) })).filter(q => q.d < 3.5).sort((a, b) => a.d - b.d)[0]?.b; if (!b) return besked('Stand close to what you want to take down'); S.bygget.splice(S.bygget.indexOf(b), 1); P.taske['byg:' + b.k] = (P.taske['byg:' + b.k] || 0) + 1; besked(D.BYG[b.k].n + ' was taken down'); },
@@ -561,7 +578,7 @@ export function motor(S, W, mig = S.spillere[0].id) {
   // En gæsts enhed må kun lave handlinger på sin egen spiller, og kun med enkle værdier.
   function udfoer(id, navn, args = []) { const p = find(id); if (!p || p.vaek || p.ude || p.nede || !Object.hasOwn(G, navn) || !Array.isArray(args) || args.length > 5) return; if (args.some(a => !(a == null || typeof a === 'boolean' || typeof a === 'number' && isFinite(a) || typeof a === 'string' && /^[a-z0-9:_]{1,24}$/i.test(a) && !(a in {})))) return; try { return som(p, () => G[navn](...args)); } catch (e) { console.warn('handling', navn, e); } }
   const PANEL = ['baal', 'baenk', 'lager', 'handel', 'varde', 'gryde', 'vagt', 'kaeledyr', 'fisk'];
-  return { S, W, trin, bevaeg, laegSpor, udfoer, find, oppe, aktive, get mig() { return mig; }, PANEL, gor: G, naer, ev, sikker, raekke, baalKrav, iSikker, iLejr, antal, raad, harAlt, pris, pt, navn, plads, fyldt, bedst, tillid, tusmoerke, tamMaks, gitter: GITTER, byggeplads, spaerret: (x, z, r) => spaerret(x, z, r) || (vanddybde(x, z) ? {} : null), snyd, skab, kald: k => kaldVed(lokal(), k), haendelse, lokbar: () => null, spring: () => D.HJUL.prNat + S.hak, baenkLv: () => S.baenk, sagnKlar: () => D.SAGN.filter(s => klarSagn(s.id)), nichePos };
+  return { S, W, trin, bevaeg, laegSpor, udfoer, find, oppe, aktive, get mig() { return mig; }, PANEL, gor: G, naer, ev, sikker, raekke, baalKrav, iSikker, iLejr, antal, raad, harAlt, pris, pt, navn, plads, fyldt, bedst, tillid, tusmoerke, tamMaks, gitter: GITTER, byggeplads, portAaben, spaerret: (x, z, r) => spaerret(x, z, r) || (vanddybde(x, z) ? {} : null), snyd, skab, kald: k => kaldVed(lokal(), k), haendelse, lokbar: () => null, spring: () => D.HJUL.prNat + S.hak, baenkLv: () => S.baenk, sagnKlar: () => D.SAGN.filter(s => klarSagn(s.id)), nichePos };
 }
 export function nyMeta() { return { rav: 20, kl: {}, ejet: ['vandrer', 'skovhugger'], bed: {}, best: 0, opg: null }; }
 export function dagensOpgaver(meta, dato) {

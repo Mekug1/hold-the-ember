@@ -64,7 +64,8 @@ export const REDSKAB = {
 };
 
 export const BYG = {
-  mur: { n: 'Log fence', hp: 160, mur: 1.7, d: 'Keeps enemies out. You can slip through.' },
+  mur: { n: 'Log fence', hp: 160, mur: 1.7, d: 'Keeps enemies out. You can slip through until the camp has a gate.' },
+  port: { n: 'Log gate', hp: 200, mur: 1.7, port: true, d: 'Opens when you come close and shuts behind you. Enemies can slip in while it is open.' },
   pigge: { n: 'Stakes', hp: 90, dmg: 16, d: 'Hurts anything that walks into them.' },
   saks: { n: 'Fox trap', hp: 60, dmg: 30, fast: 5, d: 'Holds one enemy fast. Resets at dawn.' },
   klokke: { n: 'Bell line', hp: 40, r: 14, d: 'Rings when something nears the camp.' },
@@ -88,7 +89,7 @@ export const SENGE = {
 const o = (id, lv, pris, faar, antal = 1) => ({ id, lv, pris, faar, antal });
 export const OPSKRIFT = [
   o('forbinding', 1, { klaede: 2 }, 'ting'), o('spyd', 1, { trae: 6, skrot: 2 }, 'redskab'), o('bue', 1, { trae: 12, klaede: 2 }, 'redskab'), o('pile', 1, { trae: 2, skrot: 1 }, 'ting', 8),
-  o('mur', 1, { trae: 5 }, 'byg'), o('pigge', 1, { trae: 6 }, 'byg'), o('lygtepael', 1, { trae: 5, skrot: 2 }, 'byg'), o('bed', 1, { trae: 6 }, 'byg'), o('seng1', 1, { trae: 12, klaede: 3 }, 'seng'), o('stang1', 1, { trae: 5, klaede: 1 }, 'redskab'), o('krans', 1, { trae: 4, baer: 2 }, 'byg'),
+  o('mur', 1, { trae: 5 }, 'byg'), o('port', 1, { trae: 8, skrot: 2 }, 'byg'), o('pigge', 1, { trae: 6 }, 'byg'), o('lygtepael', 1, { trae: 5, skrot: 2 }, 'byg'), o('bed', 1, { trae: 6 }, 'byg'), o('seng1', 1, { trae: 12, klaede: 3 }, 'seng'), o('stang1', 1, { trae: 5, klaede: 1 }, 'redskab'), o('krans', 1, { trae: 4, baer: 2 }, 'byg'),
   o('oekse2', 2, { trae: 8, skrot: 12 }, 'redskab'), o('saek2', 2, { skind: 5, klaede: 3 }, 'redskab'), o('brynje1', 2, { skind: 6 }, 'redskab'), o('kappe', 2, { skind: 5, klaede: 4 }, 'redskab'), o('segl', 2, { trae: 4, skrot: 18 }, 'redskab'), o('lur', 2, { skrot: 10, skind: 1 }, 'redskab'),
   o('klokke', 2, { skrot: 5, klaede: 1 }, 'byg'), o('saks', 2, { skrot: 6 }, 'byg'), o('taarn', 2, { trae: 25, skrot: 18 }, 'byg'), o('lynstang', 2, { skrot: 14 }, 'byg'), o('gryde', 2, { skrot: 12 }, 'byg'), o('toerre', 2, { trae: 14, klaede: 1 }, 'byg'), o('savbuk', 2, { trae: 20, skrot: 12 }, 'byg'),
   o('salve', 2, { svamp: 3, klaede: 2, baer: 3 }, 'ting'), o('dirk', 2, { skrot: 5 }, 'ting'), o('tjaere', 2, { trae: 10, olie: 1 }, 'ting'), o('seng2', 2, { trae: 24, klaede: 6, skrot: 8 }, 'seng'), o('bord', 2, { trae: 14 }, 'byg'), o('taeppe', 2, { klaede: 5 }, 'byg'),
