@@ -31,11 +31,20 @@ const SIDE = [ // vandret fra højre mod venstre, hoften trækker armen med
   [.15, pose({ kx: .08, ky: .15, bx: .14, by: .3, hx: -.1, hy: -.4, ax: -1.3, az: -.25, aex: -.2, wx: .95, wz: PI / 2, vx: -.3, vz: .2, vex: -1, py: -.06, pz: .07 })],
   [.24, pose({ kx: .1, ky: .32, bx: .16, by: .65, bz: -.05, hx: -.15, hy: -.8, ax: -1.15, az: .55, aex: -.35, wx: .8, wz: PI / 2, vx: .25, vz: .3, vex: -.9, py: -.07, pz: .08 })],
   [.34, pose({ kx: .08, ky: .2, bx: .12, by: .42, hx: -.1, hy: -.55, ax: -.85, az: .4, aex: -.7, wx: .4, wz: PI / 4, vx: .1, vz: .2, vex: -.8, py: -.04, pz: .05 })]];
-const STIK = [
-  [.07, pose({ kx: .02, ky: -.25, bx: .04, by: -.5, hy: .7, ax: .55, az: -.1, aex: -1.55, wx: 1, vx: -.9, vz: -.1, vex: -.7, py: -.03, pz: -.07 })],
-  [.14, pose({ kx: .16, ky: .2, bx: .16, by: .45, hx: -.25, hy: -.6, ax: -1.3, az: .15, aex: -.1, wx: 1.12, vx: .3, vz: .2, vex: -.9, py: -.09, pz: .17 })],
-  [.24, pose({ kx: .14, ky: .16, bx: .14, by: .38, hx: -.22, hy: -.5, ax: -1.2, az: .15, aex: -.25, wx: 1.2, vx: .25, vz: .2, vex: -.9, py: -.08, pz: .14 })],
-  [.36, pose({ kx: .06, bx: .08, by: -.1, hy: .1, ax: -.2, aex: -1.2, wx: 1.2, vx: -.3, vex: -.8, py: -.04, pz: .02 })]];
+// Spyd i to hænder. Kroppens stilling står her, og hænderne findes ud fra skaftet (SPYD): højre hånds plads (x, y, z i figurens rum), skaftets retning op/ned og til siden, og afstanden til venstre hånd.
+const STIK = [ // lige frem fra hoften
+  [.07, pose({ kx: -.03, ky: -.22, bx: .02, by: -.5, hy: .68, py: -.07, pz: -.1 })],
+  [.13, pose({ kx: .17, ky: .1, bx: .16, by: -.02, hx: -.28, hy: -.06, py: -.13, pz: .2 })],
+  [.2, pose({ kx: .16, ky: .1, bx: .15, by: -.02, hx: -.27, hy: -.06, py: -.13, pz: .19 })],
+  [.36, pose({ kx: .06, ky: -.18, bx: .1, by: -.4, hx: -.1, hy: .55, py: -.06, pz: .01 })]];
+const STIK2 = [ // over skulderen og skråt ned
+  [.1, pose({ kx: -.06, ky: -.24, bx: -.1, by: -.5, hx: .1, hy: .7, py: -.02, pz: -.09 })],
+  [.165, pose({ kx: .2, ky: .1, bx: .24, by: 0, hx: -.36, hy: -.08, py: -.11, pz: .2 })],
+  [.235, pose({ kx: .2, ky: .1, bx: .24, by: 0, hx: -.36, hy: -.08, py: -.12, pz: .19 })],
+  [.4, pose({ kx: .06, ky: -.18, bx: .1, by: -.4, hx: -.1, hy: .55, py: -.06, pz: .01 })]];
+const VAGTSTIL = [-.23, 1.08, .06, -.1, .24, .42], SPYD = {
+  stik: [[0, VAGTSTIL], [.07, [-.27, 1.12, -.2, -.05, .24, .55]], [.13, [-.1, 1.22, .67, -.02, .06, .17]], [.2, [-.1, 1.21, .66, -.02, .06, .17]], [.36, VAGTSTIL]],
+  stik2: [[0, VAGTSTIL], [.1, [-.31, 1.58, -.12, .08, .16, .5]], [.165, [-.12, 1.4, .68, .18, .06, .17]], [.235, [-.12, 1.35, .67, .19, .06, .17]], [.4, VAGTSTIL]] };
 const BUE = [ // siden til målet, højre arm holder buen, venstre trækker strengen
   [.1, pose({ ky: .35, by: .55, hy: -.88, ax: -1.52, az: -.9, wx: 1.55, vx: -1.45, vz: -.45, vez: -2.15, py: -.03 })],
   [.17, pose({ ky: .35, by: .6, bx: -.05, hy: -.92, ax: -1.56, az: -.95, wx: 1.5, vx: -1.35, vz: .35, vez: -1.7, py: -.03, pz: -.02 })],
@@ -44,13 +53,32 @@ const SKYD = [ // armbrøst og stjernekaster: foran brystet, slår tilbage
   [.06, pose({ ky: -.1, bx: .06, by: -.1, hx: .08, hy: .15, ax: -.95, az: .3, aex: -.7, wx: 1.55, vx: -1.25, vz: -.5, vex: -.35, py: -.03 })],
   [.12, pose({ ky: -.14, bx: -.1, by: -.2, hy: .25, ax: -.75, az: .3, aex: -1.1, wx: 1.65, vx: -1.1, vz: -.5, vex: -.6, py: -.03, pz: -.05 })],
   [.36, pose({ ky: -.1, bx: .04, by: -.1, hx: .06, hy: .15, ax: -.9, az: .3, aex: -.75, wx: 1.6, vx: -1.2, vz: -.5, vex: -.4, py: -.03 })]];
-const SLAG = { hug: [HUG, .64], side: [SIDE, .64], stik: [STIK, .58], bue: [BUE, .72], skyd: [SKYD, .7] };
+const SLAG = { hug: [HUG, .64], side: [SIDE, .64], stik: [STIK, .58], stik2: [STIK2, .6], bue: [BUE, .72], skyd: [SKYD, .7] };
 const NEDE = pose({ kx: 1.32, kz: .1, bx: -.12, hx: -.55, hy: .4, vx: -.35, vz: .5, vex: -1.5, ax: -2.3, az: -.1, aex: -.35 });
 const SPIL = pose({ bx: .06, hx: .15, hy: .2, vx: -.9, vz: .3, vex: -1.2, vey: -.7, ax: -.6, az: -.2, aex: -1.1, aey: .6 });
 const KUGLE = pose({ bx: .95, by: .35, bz: -.2, hx: .75, hy: -.2, vx: -1.35, vz: -.35, vex: -1.75, ax: -1.2, az: .3, aex: -1.9, wx: .9 });
 const TASTE = new Float32Array(N.length);
 function taster(T, t) { // glat gennem stillingerne
   if (t <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (t < T[i][0]) { const a = T[i - 1], b = T[i], u = gl(a[0], b[0], t); for (let j = 0; j < N.length; j++) TASTE[j] = bl(a[1][j], b[1][j], u); return TASTE; } return T[T.length - 1][1];
+}
+
+// ---------- spydets greb ----------
+// Begge hænder findes ud fra skaftet, så de aldrig slipper det. Med lygte eller glød i venstre hånd stikkes der med højre alene.
+const sH = new Float32Array(6), GM = new THREE.Matrix4(), GI = new THREE.Matrix4(), gS = new THREE.Vector3(), gT = new THREE.Vector3(), gE = new THREE.Vector3(), gP = new THREE.Vector3(), gU = new THREE.Vector3(), gV = new THREE.Vector3(), gR = new THREE.Vector3(), gq = new THREE.Quaternion(), gq2 = new THREE.Quaternion(), gB = new THREE.Quaternion(), gK = new THREE.Quaternion(), gX = new THREE.Vector3(), gEu = new THREE.Euler(0, 0, 0, 'YXZ');
+function naa(A, A2, haand, maal, sd, w) { // skulder, albue og hånd til et punkt i brystets rum
+  gS.copy(A.position); gU.copy(A2.position); gV.copy(haand); const a = gU.length(), b = gV.length(); gT.copy(maal).sub(gS); const l = cl(gT.length(), .12, (a + b) * .985), x = (a * a - b * b + l * l) / (2 * l), h = Math.sqrt(Math.max(0, a * a - x * x)); gT.normalize();
+  gP.set(sd * .55, -1, -.35).addScaledVector(gT, -gT.dot(gP)).normalize(); gE.copy(gT).multiplyScalar(x).addScaledVector(gP, h); gR.copy(gT).multiplyScalar(l).sub(gE); // albuen peger ned og lidt ud
+  gq.setFromUnitVectors(gU.normalize(), gE.normalize()); gq2.setFromUnitVectors(gV.normalize(), gR.normalize().applyQuaternion(gK.copy(gq).invert())); A.quaternion.slerp(gq, w); A2.quaternion.slerp(gq2, w);
+}
+function spydGreb(m, L, st, d, dt, maks) {
+  const spyd = !!SPYD[st.nv] && /spyd|lanse/.test(m.hHk || ''), slaar = st.u < st.D; st.wT = bl(st.wT || 0, spyd && (slaar || st.kamp > 0 && !st.gaa) ? 1 : 0, hen(slaar ? 40 : 9, dt)); const w = st.wT * maks; if (w < .004 || !m.hH) return;
+  const T = SPYD[st.nv]; if (!T) return; let q = VAGTSTIL; if (slaar) { const u = st.u; if (u <= T[0][0]) q = T[0][1]; else for (let i = 1; i < T.length; i++) if (u < T[i][0]) { const e = gl(T[i - 1][0], T[i][0], u); for (let j = 0; j < 6; j++) sH[j] = bl(T[i - 1][1][j], T[i][1][j], e); q = sH; break; } }
+  if (!st.sP) st.sP = Float32Array.from(VAGTSTIL); { const e = hen(slaar && st.u < .3 ? 60 : 16, dt); for (let j = 0; j < 6; j++) st.sP[j] += (q[j] - st.sP[j]) * e; } const s = st.sP;
+  L.krop.updateMatrix(); L.bryst.updateMatrix(); GI.copy(GM.multiplyMatrices(L.krop.matrix, L.bryst.matrix)).invert(); gB.copy(L.krop.quaternion).multiply(L.bryst.quaternion).invert();
+  gEu.set(s[3], s[4] * (1 - st.wV * .9), 0); const skaft = gB.multiply(gq.setFromEuler(gEu)); gX.set(s[0], s[1] + Math.min(0, P[C.py] * .5), s[2]).applyMatrix4(GI); // skaftet i brystets rum
+  naa(L.armH, L.armH2, m.hH.position, gX, -1, w); m.hH.position && gX.copy(m.hH.position).applyQuaternion(L.armH2.quaternion).add(L.armH2.position).applyQuaternion(L.armH.quaternion).add(L.armH.position); // der, hvor hånden endte
+  gK.copy(L.armH.quaternion).multiply(L.armH2.quaternion).invert().multiply(skaft); m.hH.quaternion.slerp(gK, w);
+  L.armV.rotation.z += .5 * w * st.wV; const v = w * (1 - st.wV); if (v > .004) { gV.set(-m.hH.position.x, m.hH.position.y, m.hH.position.z); const r = (L.armV2.position.length() + gV.length()) * .97; gS.set(0, 0, 1).applyQuaternion(skaft); gT.copy(gX).sub(L.armV.position); const b = gT.dot(gS), c = gT.lengthSq() - r * r, k = b * b - c; const f = Math.max(.13, Math.min(s[5], k > 0 ? -b + Math.sqrt(k) : -b)); gX.addScaledVector(gS, f); gR.copy(gV); naa(L.armV, L.armV2, gR.clone(), gX, 1, v); } // rækker armen ikke, tager hånden fat længere tilbage
 }
 
 // ---------- hver figurs egen tilstand ----------
@@ -87,7 +115,7 @@ export function folkAnim(m, d) {
   const dp = st.gaa ? v / sl * dt : 0; st.p = mod1(st.p + dp);
   const slip = (f, ph) => { f.sv = 1; f.s = 0; f.p0 = ph; f.lx = f.x; f.ly = f.y; f.lz = f.z; f.la = f.a; f.lv = f.v; };
   F.forEach((f, i) => {
-    const sd = i ? -1 : 1, ph = mod1(st.p + i * .5), kamp = st.kamp > 0 && !st.gaa ? 1 : 0, br = st.b * bl(1.08, .6, r) + kamp * .05, frem = kamp ? (i ? -.17 : .15) : i ? -.03 : .03;
+    const sd = i ? -1 : 1, ph = mod1(st.p + i * .5), kamp = st.kamp > 0 && !st.gaa ? 1 : 0, br = st.b * bl(1.08, .6, r) + kamp * .05, frem = kamp ? (SPYD[st.nv] ? (i ? -.25 : .24) : i ? -.17 : .15) : i ? -.03 : .03;
     if (d.svaev) { f.sv = 0; f.x = X + (ca * sd * br + sa * -.1) * sk; f.z = Z + (-sa * sd * br + ca * -.1) * sk; f.y = Y - .1 * sk; f.a = a; f.v = bl(f.v, .7, hen(8, dt)); return; }
     if (luft) { f.sv = 0; const fo = ((i ? -.2 : .22) + .05 * v * gl(.4, .8, rs)) * sk; f.x = X + ca * sd * br * sk + sa * fo; f.z = Z - sa * sd * br * sk + ca * fo; f.y = hj(f.x, f.z); f.a = a; f.v = 0; return; }
     const hx = X + (ca * sd * st.b) * sk, hz = Z - (sa * sd * st.b) * sk;
@@ -118,8 +146,9 @@ export function folkAnim(m, d) {
   st.wV = bl(st.wV, d.venstre ? 1 : 0, hen(9, dt)); if (st.wV > .001) { const q = [-.85 + c * .06 * g, 0, .16, -.75 + c2 * .06 * r, 0, 0]; for (let i = 0; i < 6; i++) P[VARM + i] = bl(P[VARM + i], q[i], st.wV); }
   st.wS = bl(st.wS, d.spil ? 1 : 0, hen(5, dt)); if (st.wS > .001) { lagPaa(st.wS, SPIL, C.bx); P[C.aex] += S(t * 9) * .15 * st.wS; }
   if (d.hug > st.hug + .15) { // nyt slag: skift mellem de to hug, så gentagne slag ikke ligner hinanden
-    st.nv = d.slag === 'bue' ? /bue/.test(m.hHk || 'bue') ? 'bue' : 'skyd' : d.slag === 'stik' ? 'stik' : d.venstre || st.n++ % 2 ? 'side' : 'hug'; const [T, D] = SLAG[st.nv]; st.T = T; st.V = d.varsel ? Math.max(0, d.varsel - .17) : 0; st.D = D + st.V; st.u = 0; st.kamp = 1.6;
+    st.nv = d.slag === 'bue' ? /bue/.test(m.hHk || 'bue') ? 'bue' : 'skyd' : d.slag === 'stik' ? (st.n++ % 2 ? 'stik2' : 'stik') : d.venstre || st.n++ % 2 ? 'side' : 'hug'; const [T, D] = SLAG[st.nv]; st.T = T; st.V = d.varsel ? Math.max(0, d.varsel - .17) : 0; st.D = D + st.V; st.u = 0; st.kamp = 1.6;
   } st.hug = d.hug || 0;
+  if (SPYD[st.nv] && st.kamp > 0 && !st.gaa && /spyd|lanse/.test(m.hHk || '')) lagPaa(Math.min(1, st.kamp * 2), STIK[3][1], 0, C.vx); // på vagt med spydet lidt endnu
   if (st.u < st.D) { st.u += dt; const u = st.V ? st.u < st.V + .08 ? .08 * Math.min(1, st.u / (st.V * .6)) : st.u - st.V : st.u, q = taster(st.T, u), D0 = st.D - st.V, ud = 1 - gl(D0 * .5, D0, u), li = ud * (1 - .55 * g); lagPaa(li, q, 0, C.bx); lagPaa(ud, q, C.bx, VARM); lagPaa(ud * (1 - st.wV), q, VARM, HARM); lagPaa(ud, q, HARM); }
   else if (st.kamp > 0 && !st.gaa) P[C.py] -= .03 * Math.min(1, st.kamp * 2); // står klar lidt endnu
   if (d.ramt > 0) { const q = d.ramt * d.ramt; P[C.bx] -= .3 * q; P[C.bz] += .16 * q; P[C.hx] += .3 * q; P[C.py] -= .05 * q; P[C.pz] -= .06 * q; P[C.vz] += .3 * q; P[C.az] -= .2 * q; }
@@ -139,6 +168,8 @@ export function folkAnim(m, d) {
   } L.krop.rotation.set(ex, ey, ez); L.bryst.rotation.set(p[C.bx], p[C.by], p[C.bz]); L.hoved.rotation.set(p[C.hx], p[C.hy], p[C.hz]);
   L.armV.rotation.set(p[C.vx], p[C.vy], p[C.vz]); L.armV2.rotation.set(p[C.vex], p[C.vey], p[C.vez]); L.armH.rotation.set(p[C.ax], p[C.ay], p[C.az]); L.armH2.rotation.set(p[C.aex], p[C.aey], p[C.aez]);
   if (m.hH) m.hH.rotation.set(p[C.wx], 0, /oekse\d/.test(m.hHk) ? PI + p[C.wz] : 0); // æggen vender den vej, der hugges
+
+  spydGreb(m, L, st, d, dt, (1 - nR) * (1 - wR));
 
   // ---------- benene findes ud fra fødderne ----------
   q1.setFromEuler(e1.set(ex, ey, ez)).invert();
