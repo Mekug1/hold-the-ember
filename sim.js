@@ -194,8 +194,17 @@ export function motor(S, W, mig = S.spillere[0].id) {
   }
   function skadByg(b, d) { b.hp -= d; sig('hak', { x: b.x, z: b.z }); if (b.hp <= 0) { S.bygget.splice(S.bygget.indexOf(b), 1); sig('braek', { x: b.x, z: b.z }); raab(D.BYG[b.k].n + ' was destroyed', 1); } }
 
+  // ---------- rul ----------
+  // P.rul er sekunder tilbage af rullet, P.rulA retningen. Hver enhed ruller sin egen spiller i bevaeg; værten tæller med for gæsterne, så den ved, hvornår de ikke kan rammes.
+  const RUL = { tid: .62, laengde: 4.4, fri: [.03, .4], ud: 20, pause: .2, ...D.SPILLER.rul }, VARSEL = D.KAMP?.varsel ?? .4, EFTER = .15;
+  const urort = p => { if (!(p.rul > 0)) return false; const t = RUL.tid - p.rul; return t >= (p === lokal() ? RUL.fri[0] : 0) && t <= RUL.fri[1] + (p === lokal() ? 0 : EFTER); }; // en gæsts rul når frem lidt for sent, så vinduet er lidt længere hos værten
+  function rulTik(dt) { if (P.rul > 0) { P.rul -= dt; if (P.rul <= 0) { P.rul = 0; P.rulCd = RUL.pause; } } else P.rulCd = Math.max(0, (P.rulCd || 0) - dt); }
+  function rul(a) {
+    const egen = P === lokal(); if (S.slut || P.nede || P.ude || P.rul > (egen ? 0 : .2) || egen && (P.rulCd > 0 || P.stoed > 0)) return false; if (P.zone === 'over' && S.haend !== 'rimfrost' && vanddybde(P.x, P.z) > 1) return false;
+    if (egen) { if (P.ud < RUL.ud) { priv('klik'); return false; } P.ud -= RUL.ud; } P.rul = RUL.tid; P.rulCd = 0; P.rulA = P.a = isFinite(a) && typeof a === 'number' ? a : P.a; P.goer = null; P.laas = 0; sig('rul', { id: P.id, x: P.x, z: P.z }); return true;
+  }
   function skad(d, kilde) {
-    if (S.slut || P.usaar > 0 || P.nede || P.ude) return; d *= 1 - (bedst('brynje')?.vaern || 0); if (P.fast > 0) d *= .5; P.goer = P.goer?.k === 'sagn' ? null : P.goer; P.ramt = 1; P.saar = 5; priv('av', { d, kilde }); tab(d, kilde);
+    if (S.slut || P.usaar > 0 || P.nede || P.ude) return; if (urort(P) && kilde !== 'lindorm') { priv('undveg', { kilde }); return true; } d *= 1 - (bedst('brynje')?.vaern || 0); if (P.fast > 0) d *= .5; P.goer = P.goer?.k === 'sagn' ? null : P.goer; P.ramt = 1; P.saar = 5; priv('av', { d, kilde }); tab(d, kilde);
   }
   function tab(d, kilde) { const m = Math.min(P.mod, d); P.mod -= m; P.hp -= d - m; if (P.hp <= 0 && !P.nede) slaaet(kilde); }
   const skadRo = (d, k) => { if (P.usaar > 0 || P.nede || P.ude) return; P.saar = 1; tab(d, k); };
@@ -232,10 +241,12 @@ export function motor(S, W, mig = S.spillere[0].id) {
     if (!m.tam && hyp(m.x, m.z) < 60 && !d.skygge) { const w = murVed(m.x + dx * 3, m.z + dz * 3); if (w) { if (m.cd <= 0) { m.cd = 1.2; m.hug = 1; skadByg(w, d.dmg || 5); } return false; } } flyt(m, dx, dz, .5, d.skygge); m.g = 1; return true;
   }
   const vend = (m, dt) => { m.a += cl(angd(Math.atan2(P.x - m.x, P.z - m.z), m.a), -5 * dt, 5 * dt); };
-  const bid = (m, d) => { if (m.cd <= 0) { m.cd = d.cd; m.hug = 1; if (d.gift) P.gift = d.gift; skad(d.dmg, D.DYR[m.k].ai === 'roever' ? 'roever' : m.k); } };
+  const bid = (m, d) => { if (m.cd <= 0) { m.cd = d.cd; m.hug = 1; m.slaa = { t: d.varsel ?? VARSEL, p: P.id }; } };
+  // Et angreb varsles af dyrets bevægelse og rammer lidt senere (varsel), så man kan nå at rulle. Går man bare væk, følger det med.
+  function ramNu(m, d) { const h = m.slaa; m.slaa = null; const p = find(h.p); if (!p || p.vaek || p.nede || p.ude || p.zone !== (m.k === 'gravso' ? 'dyb' : 'over') || !h.pil && (dist(m, p) > 2.9 + (m.k === 'moskus' ? .8 : 0) || iSikker(p) && d.ai !== 'roever')) return; som(p, () => { if (h.pil && R() >= (P.fart > 6 && !(P.rul > 0) ? .4 : .75)) return; if (!skad(d.dmg, d.ai === 'roever' ? 'roever' : m.k) && d.gift && !(P.usaar > 0)) P.gift = d.gift; }); }
   function tikDyr(m, dt) {
     const d = D.DYR[m.k], l = oppe().filter(p => p.zone === (m.k === 'gravso' ? 'dyb' : 'over')); P = (m.tam && find(m.ejer)) || l.find(p => p.fast > 0 && dist(p, m) < 14) || l.reduce((b, p) => !b || dist(p, m) < dist(b, m) ? p : b, null) || oppe()[0] || S.spillere[0];
-    const dp = dist(m, P), o = P.zone === 'over'; m.cd -= dt; m.t -= dt; m.g = 0; m.hug = Math.max(0, (m.hug || 0) - dt * 3); m.sl = Math.max(0, m.sl - dt); m.fast = Math.max(0, m.fast - dt); m.vred = Math.max(0, (m.vred || 0) - dt);
+    const dp = dist(m, P), o = P.zone === 'over'; m.cd -= dt; m.t -= dt; m.g = 0; m.hug = Math.max(0, (m.hug || 0) - dt * 3); m.sl = Math.max(0, m.sl - dt); m.fast = Math.max(0, m.fast - dt); m.vred = Math.max(0, (m.vred || 0) - dt); if (m.slaa && (m.slaa.t -= dt) <= 0) ramNu(m, d);
     if (m.gift > 0 || m.brand > 0) { m.hp -= ((m.gift > 0 ? 5 : 0) + (m.brand > 0 ? 7 : 0)) * dt; m.gift -= dt; m.brand -= dt; if (m.hp <= 0) return doedDyr(m); }
     if (d.skygge) return SKYGGE[m.k](m, dt, dp, d); if (m.tam) return tikTam(m, dt, dp, d); if (d.ai === 'roever') return tikRoever(m, dt, dp, d); if (d.ven && spiser(m, dt, d)) return;
     const s = sikker(), v = d.v * (S.nat ? 1.04 : 1); if (hyp(m.x, m.z) < s + 1) { const a = Math.atan2(m.x, m.z); flyt(m, Math.sin(a) * v * dt, Math.cos(a) * v * dt, .5); m.a = a; m.g = 1; return; }
@@ -266,7 +277,7 @@ export function motor(S, W, mig = S.spillere[0].id) {
   function tikRoever(m, dt, dp, d) {
     if (m.stjal) { const a = Math.atan2(m.x, m.z); gaaMod(m, m.x + Math.sin(a) * 9, m.z + Math.cos(a) * 9, d.v * 1.2, dt); if (hyp(m.x, m.z) > 60) S.dyr.splice(S.dyr.indexOf(m), 1); return; }
     if (P.zone === 'over' && (dp < d.syn || m.vred > 0)) {
-      if (d.fjern && dp < d.fjern) { vend(m, dt); if (m.cd <= 0) { m.cd = d.cd; m.hug = 1; sig('skud', { x: m.x, z: m.z, tx: P.x, tz: P.z, f: 0xd8c8a0 }); if (R() < (P.fart > 6 ? .4 : .75)) skad(d.dmg, 'roever'); } return; }
+      if (d.fjern && dp < d.fjern) { vend(m, dt); if (m.cd <= 0) { m.cd = d.cd; m.hug = 1; sig('skud', { x: m.x, z: m.z, tx: P.x, tz: P.z, f: 0xd8c8a0 }); m.slaa = { t: d.varsel ?? VARSEL, p: P.id, pil: 1 }; } return; }
       if (dp < 2.1) { vend(m, dt); return bid(m, d); } return void gaaMod(m, P.x, P.z, d.v, dt);
     }
     if (m.togt) { if (hyp(m.x, m.z) < 2.8) { if (m.cd <= 0) { S.baal.b = Math.max(0, S.baal.b - D.ROEVERE.stjaeler); m.stjal = 1; raab('A raider stole embers. Strike before they get away!', 1); sig('ild'); } } else gaaMod(m, 0, 0, d.v, dt); return; }
@@ -382,23 +393,24 @@ export function motor(S, W, mig = S.spillere[0].id) {
   // ---------- hovedtrin ----------
   // Kører på hver enhed for dens egen spiller, så styringen er hurtig også for en gæst.
   function bevaeg(ind, dt, p = lokal()) { som(p, () => {
-    const over = P.zone === 'over'; if (P.nede || P.ude || S.slut) { P.fart = P.vx = P.vz = P.drej = 0; return; } const sm = { bevaeg: BEV, ...D.SPILLER }, u = P.morgen?.udhold || 1, vand = over && S.haend !== 'rimfrost' ? vanddybde(P.x, P.z) : 0;
+    const over = P.zone === 'over'; if (P.nede || P.ude || S.slut) { P.fart = P.vx = P.vz = P.drej = P.rul = 0; return; } rulTik(dt); const sm = { bevaeg: BEV, ...D.SPILLER }, u = P.morgen?.udhold || 1, vand = over && S.haend !== 'rimfrost' ? vanddybde(P.x, P.z) : 0;
     let v = sm.gaa * (1 + .05 * rune('vind')) * (P.sult <= 0 ? .8 : 1) * (vand ? .6 : 1); const vil = hyp(ind.x, ind.z) > .1, sp = ind.loeb && vil && P.ud > 0 && !P.pust; P.sp = !!sp;
     if (sp) { v *= sm.loeb / sm.gaa; P.ud -= sm.udholdTab * dt / u; if (P.ud <= 0) { P.ud = 0; P.pust = true; } } else { P.ud = Math.min(100, P.ud + sm.udholdVind * dt * (vil ? .7 : 1.4) * (ven(D.MAKKER.naer) ? 1 + D.MAKKER.udholdBonus : 1)); if (P.ud > 22) P.pust = false; }
-    P.laas = Math.max(0, (P.laas || 0) - dt); if (sn.flyv && p === lokal()) { v = sp ? 48 : 20; P.ud = 100; } if (P.stoed > 0) { P.stoed -= dt; ind = { x: Math.sin(P.a), z: Math.cos(P.a) }; v = 19; } const k = P.stoed > 0 || vil, sx = P.x, sz = P.z, a0 = P.a, B = sm.bevaeg;
+    P.laas = Math.max(0, (P.laas || 0) - dt); if (sn.flyv && p === lokal()) { v = sp ? 48 : 20; P.ud = 100; } if (P.stoed > 0) { P.stoed -= dt; ind = { x: Math.sin(P.a), z: Math.cos(P.a) }; v = 19; } const ruller = P.rul > 0; if (ruller) { ind = { x: Math.sin(P.rulA), z: Math.cos(P.rulA) }; v = RUL.laengde / RUL.tid * (.4 + 1.2 * P.rul / RUL.tid) * (vand ? .6 : 1); } const maal = !ruller && ind.maal != null && S.dyr.find(m => m.id === ind.maal && !m.tam && m.hp > 0), k = P.stoed > 0 || ruller || vil, sx = P.x, sz = P.z, a0 = P.a, B = sm.bevaeg;
     // P.fart er reglernes fart og skifter straks. P.vx og P.vz er den virkelige fart, der bygges op og bremses.
     let tx = 0, tz = 0; if (k) { const q = hyp(ind.x, ind.z) || 1, l = Math.min(1, q); tx = ind.x / q * v * l; tz = ind.z / q * v * l; P.fart = v * l; } else P.fart = 0;
-    const ex = tx - (P.vx || 0), ez = tz - (P.vz || 0), ed = hyp(ex, ez), acc = (P.stoed > 0 ? 400 : !k ? B.brems : B.op) * (v > 10 ? 3 : 1) * (vand ? .6 : 1) * dt, f = ed > acc ? acc / ed : 1, vx0 = P.vx || 0, vz0 = P.vz || 0; P.vx = vx0 + ex * f; P.vz = vz0 + ez * f;
+    const ex = tx - (P.vx || 0), ez = tz - (P.vz || 0), ed = hyp(ex, ez), acc = (P.stoed > 0 || ruller ? 400 : !k ? B.brems : B.op) * (v > 10 ? 3 : 1) * (vand ? .6 : 1) * dt, f = ed > acc ? acc / ed : 1, vx0 = P.vx || 0, vz0 = P.vz || 0; P.vx = vx0 + ex * f; P.vz = vz0 + ez * f;
     if (P.vx || P.vz) { const mx = (vx0 + P.vx) / 2 * dt, mz = (vz0 + P.vz) / 2 * dt; if (over) { const x0 = P.x, z0 = P.z, fl = sn.flyv && p === lokal(); flyt(P, mx, mz, .4, fl); if (!fl) hegnStop(P, x0, z0); } else gaaDyb(mx, mz); }
-    if (k && !P.laas) { const d = angd(Math.atan2(tx, tz), P.a); P.a += cl(d * (1 - Math.exp(-B.drej * dt)), -(sp ? B.drejLoeb : B.drejMaks) * dt, (sp ? B.drejLoeb : B.drejMaks) * dt); }
+    if (ruller) P.a = P.rulA; else if ((k || maal) && !P.laas) { const d = angd(maal ? Math.atan2(maal.x - P.x, maal.z - P.z) : Math.atan2(tx, tz), P.a); P.a += cl(d * (1 - Math.exp(-B.drej * dt)), -(sp ? B.drejLoeb : B.drejMaks) * dt, (sp ? B.drejLoeb : B.drejMaks) * dt); }
     if (over) for (const m of S.dyr) {
       if (m.k === 'noekken' && m.maal === P.id) { const s = naerSoe(m).s, d = hyp(s.x - P.x, s.z - P.z), [a, b] = SK.noekken.traek, t = (a + (b - a) * (m.op || 0) / 100) * dt; if (d > 1) flyt(P, (s.x - P.x) / d * t, (s.z - P.z) / d * t, .4, d < s.r + 1); }
       if (m.k === 'lindorm' && m.op) { const d0 = hyp(sx - m.x, sz - m.z), d = dist(P, m), a = Math.atan2(P.z - m.z, P.x - m.x), inde = d0 < m.op; if (Math.abs(angd(a, m.h)) > SK.lindorm.ring.hul / 2 && Math.abs(d - m.op) < 1) { const q = inde ? Math.max(.1, m.op - 1) : m.op + 1; P.x = m.x + Math.cos(a) * q; P.z = m.z + Math.sin(a) * q; } }
     }
-    const r = hyp(P.x, P.z); if (over && r > 318) { P.x *= 318 / r; P.z *= 318 / r; } if (P.lys && ind.a !== undefined && P.fart < .1 && !P.laas) P.a += cl(angd(ind.a, P.a) * (1 - Math.exp(-B.drej * dt)), -9 * dt, 9 * dt);
+    const r = hyp(P.x, P.z); if (over && r > 318) { P.x *= 318 / r; P.z *= 318 / r; } if (P.lys && !maal && ind.a !== undefined && P.fart < .1 && !P.laas) P.a += cl(angd(ind.a, P.a) * (1 - Math.exp(-B.drej * dt)), -9 * dt, 9 * dt);
     if (dt > 0) P.drej = (P.drej || 0) + (angd(P.a, a0) / dt - (P.drej || 0)) * (1 - Math.exp(-12 * dt));
   }); }
   function behov(dt) {
+    if (P !== lokal()) rulTik(dt);
     for (const k of ['usaar', 'buff', 'saar', 'evneCd', 'lurCd', 'fast', 'faert']) P[k] = Math.max(0, (P[k] || 0) - dt); P.cd -= dt; P.ramt = Math.max(0, P.ramt - dt * 2.5); if (P.nede) { P.nede -= dt; if (P.nede <= 0) hjem(P.kilde); return; }
     const over = P.zone === 'over', s = iSikker(P); P.sult = Math.max(0, P.sult - D.SPILLER.sultPrMin / 60 * dt * (P.sp ? 1.5 : 1) * (kl('vandrer') ? .85 : 1) * (P.morgen?.sult || 1)); if (P.sult <= 0) skadRo(1.4 * dt, 'sult');
     const l = over ? land(P.x, P.z) : 'dyb', varm = S.dyr.some(m => m.tam && D.DYR[m.k].ven.nytte === 'varme' && dist(m, P) < D.DYR[m.k].ven.r), kulde = varm ? 0 : (D.LAND[l]?.kulde || 0) + (over ? D.VEJR[S.vejr].kulde || 0 : 0);
@@ -466,12 +478,13 @@ export function motor(S, W, mig = S.spillere[0].id) {
   function aabn(t, l) { const K = D.KISTE[t]; for (let i = 0; i < K.a; i++) { const [k, a, b] = pick(K.l); faa(k, ri(a, b)); } if (t > 1 && R() < .05 * t) { const v = pick(t > 3 ? ['armbroest', 'brynje2', 'segl'] : ['spyd', 'segl', 'oekse2', 'bue']); if (!P.red.includes(v)) giv(v); } if (R() < .12) { rav(2); besked('You found 2 amber'); } if (R() < .22) priv('brev', { tekst: pick(T.breve) }); skete('kiste'); skete('kiste:' + l); priv('kiste'); larm('kiste'); }
 
   const G = { // alle handlinger spilleren kan udføre
-    angrib(ret) {
-      if (P.cd > 0 || S.slut || P.nede || P.ude) return; P.goer = null; let V = D.REDSKAB[P.vaaben]; const a = ret ?? P.a, mult = P.buff > 0 ? 1.3 : 1, vin = q => Math.abs(angd(Math.atan2(q.x - P.x, q.z - P.z), a));
+    rul,
+    angrib(ret, id) { // id er et låst mål: skuddet går til det og ikke til den nærmeste
+      if (P.cd > 0 || P.rul > 0 || S.slut || P.nede || P.ude) return; P.goer = null; let V = D.REDSKAB[P.vaaben]; const a = ret ?? P.a, mult = P.buff > 0 ? 1.3 : 1, vin = q => Math.abs(angd(Math.atan2(q.x - P.x, q.z - P.z), a));
       const kan = (r, b) => S.dyr.filter(m => !m.tam && !['noekken', 'lindorm', 'doed'].includes(m.k) && dist(m, P) < r + (m.k === 'moskus' ? 1 : 0)).map(m => ({ m, d: dist(m, P), v: vin(m) })).filter(q => q.v < b || q.d < 1.6).sort((x, y) => x.d + x.v * 6 - y.d - y.v * 6)[0]?.m;
       const slaa = m => { P.a = Math.atan2(m.x - P.x, m.z - P.z); P.laas = .3; let d = V.dmg * mult; if (kl('jaeger') && D.DYR[m.k].ai !== 'roever') d *= 1 + .25 * trinF(); ramDyr(m, d, { gift: V.gift, brand: V.brand, lam: V.lam }); };
-      if (V.slags === 'fjern') { const g = S.vagter[2], kl0 = !g.st && !g.ryddet && P.zone === 'over' ? PROVE.klokker.map((q, j) => ({ q, j })).filter(({ q, j }) => !g.p['k' + j] && dist(q, P) < V.r && vin(q) < .3).sort((x, y) => vin(x.q) - vin(y.q))[0] : null, m = kan(V.r, .6);
-        if (kl0 || m && dist(m, P) > 1) { if (!P.taske[V.am]) { if (S.lager[V.am] && iLejr()) { const n = Math.min(20, S.lager[V.am]); S.lager[V.am] -= n; if (!S.lager[V.am]) delete S.lager[V.am]; P.taske[V.am] = n; } else { besked('You need ' + navn(V.am).toLowerCase(), 1); P.cd = .5; V = null; } } if (V) { if (!--P.taske[V.am]) delete P.taske[V.am]; P.cd = V.cd; const t = m && dist(m, P) > 1 ? m : kl0.q; sig('skud', { x: P.x, z: P.z, tx: t.x, tz: t.z, f: V.gift ? 0x9fd84a : 0xe9dfc8, af: P.id }); if (t === m) return slaa(m); P.a = Math.atan2(t.x - P.x, t.z - P.z); g.p['k' + kl0.j] = 1; if (!g.p.tid) g.p.tid = D.VAGTER[2].prove.tid; sig('klokke', { x: t.x, z: t.z }); if (PROVE.klokker.every((_, j) => g.p['k' + j])) klaret(2); return; } } }
+      if (V.slags === 'fjern') { const g = S.vagter[2], kl0 = !g.st && !g.ryddet && P.zone === 'over' ? PROVE.klokker.map((q, j) => ({ q, j })).filter(({ q, j }) => !g.p['k' + j] && dist(q, P) < V.r && vin(q) < .3).sort((x, y) => vin(x.q) - vin(y.q))[0] : null, laast = id != null, m = laast ? S.dyr.find(m => m.id === id && !m.tam && m.hp > 0 && !['noekken', 'lindorm', 'doed'].includes(m.k) && dist(m, P) < V.r + (m.k === 'moskus' ? 1 : 0)) : kan(V.r, .6);
+        if (laast && !m) return; if (kl0 && !laast || m && (laast || dist(m, P) > 1)) { if (!P.taske[V.am]) { if (S.lager[V.am] && iLejr()) { const n = Math.min(20, S.lager[V.am]); S.lager[V.am] -= n; if (!S.lager[V.am]) delete S.lager[V.am]; P.taske[V.am] = n; } else { besked('You need ' + navn(V.am).toLowerCase(), 1); P.cd = .5; V = null; } } if (V) { if (!--P.taske[V.am]) delete P.taske[V.am]; P.cd = V.cd; const t = m && (laast || dist(m, P) > 1) ? m : kl0.q; sig('skud', { x: P.x, z: P.z, tx: t.x, tz: t.z, f: V.gift ? 0x9fd84a : 0xe9dfc8, af: P.id }); if (t === m) return slaa(m); P.a = Math.atan2(t.x - P.x, t.z - P.z); g.p['k' + kl0.j] = 1; if (!g.p.tid) g.p.tid = D.VAGTER[2].prove.tid; sig('klokke', { x: t.x, z: t.z }); if (PROVE.klokker.every((_, j) => g.p['k' + j])) klaret(2); return; } } }
       else { const m = kan(V.r || D.SPILLER.armLaengde, 1.1); if (m) { P.cd = V.cd; sig('sving', { id: P.id }); larm('slag'); return slaa(m); } }
       const O = bedst('oekse'); let t = null, bd = 2.7; if (P.zone === 'over') for (const q of W.traeer) { if (q.i in S.traeNede) continue; const d = dist(q, P); if (d < bd && (vin(q) < 1.3 || d < 1.4)) { bd = d; t = q; } }
       P.cd = O.cd; P.laas = .25; sig('sving', { id: P.id, oekse: O.k }); const n = S.dyr.find(m => m.k === 'noekken' && m.maal === P.id); if (n) { P.slag = (P.slag || []).filter(q => S.sek - q < 3).concat(S.sek); sig('hak', { x: P.x, z: P.z }); if (P.slag.length >= SK.noekken.bryd.slag) { P.slag = []; bryd(n, 'The melody snapped like ice'); } return; }

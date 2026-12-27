@@ -185,6 +185,8 @@ export function nytDyr(k) { const m = figur(dyrGeo(k)); m.userData.k = k; m.scal
 // ---------- bevægelse ----------
 // d: { fart 0..1 (gang..løb), fase (akkumuleret), hug 0..1, st (tilstand), t (sekunder), doed 0..1 }
 const nul = L => { for (const k in L) { L[k].rotation.set(0, 0, 0); L[k].position.copy(L[k].userData.hvil); } };
+// Et angreb: d.slaa går fra 0 til -1 (tager tilløb) og springer til 1 (rammer), før det falder tilbage til 0.
+const hugH = d => d.slaa ?? S(d.hug * 3.1416);
 const BENFASE = { bv: 0, fh: .12, bh: .5, fv: .62 };
 function firAnim(L, d, o = {}) {
   const g = Math.min(1, d.fart * 1.6), loeb = cl(d.fart * 1.4 - .4, 0, 1), sv = (o.sv || .55) * g * (.7 + .5 * loeb), t = d.t;
@@ -192,13 +194,13 @@ function firAnim(L, d, o = {}) {
   L.krop.position.y += Math.abs(S(d.fase * 6.283)) * .05 * g * (o.h || 1); L.krop.rotation.x = S(d.fase * 6.283) * .09 * loeb; L.krop.rotation.z = S(d.fase * 6.283) * .03 * g; L.krop.scale.setScalar(1 + S(t * 2.2) * .008);
   L.hals.rotation.x = S(t * .9) * .05 + S(d.fase * 6.283 + 1) * .08 * g + (o.hals || 0) * (1 - g) ; L.hoved.rotation.y = (1 - g) * S(t * .53) * S(t * .31) * .7; L.hoved.rotation.x = S(t * 1.1) * .04;
   if (L.hale) { L.hale.rotation.y = S(t * 2.3) * .2; L.hale.rotation.x = g * .45; }
-  if (d.hug > 0) { const h = S(d.hug * 3.1416); L.krop.rotation.x -= h * .22; L.hals.rotation.x += h * .55; L.krop.position.z += h * .3; L.hoved.rotation.x -= h * .5; }
+  if (d.hug > 0) { const h = hugH(d); L.krop.rotation.x -= h * .2; L.hals.rotation.x += h * (h < 0 ? .75 : .55); L.krop.position.z += h * .32; L.hoved.rotation.x -= h * .5; if (h < 0) for (const n of ['bv', 'bh']) { if (!L[n]) continue; L[n].rotation.x += h * .35; L[n + '2'].rotation.x -= h * .6; } }
 }
 export const ANIM = {
   hare(L, d) { const g = Math.min(1, d.fart * 1.5), q = d.fase * 6.283, h = Math.max(0, S(q)) * g; L.krop.position.y += h * .22; L.krop.rotation.x = -K(q) * .35 * g; for (const n of ['bv', 'bh']) { L[n].rotation.x = K(q) * .9 * g; L[n + '2'].rotation.x = -h * .5; } for (const n of ['fv', 'fh']) L[n].rotation.x = -K(q) * .8 * g; L.hoved.rotation.y = (1 - g) * S(d.t * .8) * .5; L.hals.rotation.x = (1 - g) * Math.max(0, S(d.t * .7)) * .5; },
   ulv: (L, d) => firAnim(L, d, { hals: .18 }), graaben: (L, d) => firAnim(L, d, { hals: .3 }), vildsvin: (L, d) => { firAnim(L, d, { sv: .6, hals: .25 }); if (d.st === 'far') L.hals.rotation.x += .4; }, los: (L, d) => { firAnim(L, d, { hals: .1 }); if (d.st === 'lur') { L.krop.position.y -= .2; for (const n in BENFASE) { L[n].rotation.x -= .6; L[n + '2'].rotation.x += 1.1; } } },
   ged: (L, d) => { firAnim(L, d); if (d.fart < .05 && S(d.t * .3) > 0) L.hals.rotation.x += 1.3; }, moskusokse: (L, d) => firAnim(L, d, { sv: .42, hals: .12 }),
-  hugorm(L, d) { const g = .35 + d.fart; for (let i = 0; i < 12; i++) L['l' + i].rotation.y = S(d.fase * 9 - i * .85 + d.t * .6) * .34 * Math.min(1, g); L.hals.rotation.y = -L.l0.rotation.y * .5; const rejs = d.st === 'lur' || d.hug > 0 ? 1 : .25; L.hals.rotation.x = -.6 * rejs; L.hoved.rotation.x = .55 * rejs; if (d.hug > 0) { const h = S(d.hug * 3.14); L.hals.rotation.x += h * .6; L.hals.position.z += h * .5; } },
+  hugorm(L, d) { const g = .35 + d.fart; for (let i = 0; i < 12; i++) L['l' + i].rotation.y = S(d.fase * 9 - i * .85 + d.t * .6) * .34 * Math.min(1, g); L.hals.rotation.y = -L.l0.rotation.y * .5; const rejs = d.st === 'lur' || d.hug > 0 ? 1 : .25; L.hals.rotation.x = -.6 * rejs; L.hoved.rotation.x = .55 * rejs; if (d.hug > 0) { const h = hugH(d); L.hals.rotation.x += h * .6; L.hals.position.z += h * .5; } },
   krage(L, d) { const fl = d.fart > .15 || d.st === 'flyv'; if (fl) { const w = S(d.t * 15); L.vingev.rotation.z = w * .8; L.vingeh.rotation.z = -w * .8; L.vingev2.rotation.z = S(d.t * 15 - .8) * .6; L.vingeh2.rotation.z = -S(d.t * 15 - .8) * .6; L.bv.rotation.x = L.bh.rotation.x = 1; L.krop.rotation.x = .1; } else { for (const [n, s] of [['vingev', 1], ['vingeh', -1]]) { L[n].rotation.set(.1, s * 1.15, -s * .95); L[n + '2'].rotation.set(0, s * .35, -s * .2); } L.krop.rotation.x = -.35 + Math.max(0, S(d.t * 1.7) - .6) * 2.4; L.hoved.rotation.y = Math.round(S(d.t * .9) * 2) * .4; } },
   // tilstande: '' jager, 'snuser' følger spor, 'tabt' har mistet sporet, 'aeder' havre, 'blaendet' stejler for lyset
   helhest(L, d) {
@@ -209,14 +211,14 @@ export const ANIM = {
     else if (d.st === 'tabt') { const s = S(t * .8); L.hals.rotation.x = -.55; L.hals.rotation.y = s * .75; L.hoved.rotation.x = .1 + S(t * 11) * .03; L.hoved.rotation.y = s * .4; L.hoved.rotation.z = s * .35; L.fv.rotation.x = -Math.max(0, S(t * 2.4)) * .5; L.fv2.rotation.x = Math.max(0, S(t * 2.4)) * .8; }
     else if (d.st === 'aeder') { L.hals.rotation.x = 1.12; L.hoved.rotation.x = -.15 + Math.abs(S(t * 5)) * .09; L.hoved.rotation.z = S(t * 5) * .06; L.krop.rotation.x = .07; }
     else if (d.st === 'blaendet') { L.krop.rotation.x = -.5; L.krop.position.y += .42; L.krop.position.z -= .1; L.bv.rotation.x = L.bh.rotation.x = .5; L.fv.rotation.x = -1 + S(t * 9) * .3; L.fv2.rotation.x = 1.3; L.hals.rotation.x = -.35 + S(t * 13) * .08; L.hoved.rotation.y = S(t * 11) * .4; }
-    if (d.hug > 0) { const h = S(d.hug * 3.14); L.krop.rotation.x -= h * .3; L.hals.rotation.x += h * .4; }
+    if (d.hug > 0) { const h = hugH(d); if (h < 0) { L.krop.rotation.x += h * .28; L.krop.position.y -= h * .22; L.fv.rotation.x += h * .9; L.fv2.rotation.x -= h * 1.2; } else { L.krop.rotation.x += h * .12; L.hals.rotation.x += h * .3; } } // stejler først
   },
   // 'sidder' på en lygtepæl, 'jag' flyver, ellers lytter den på jorden
   natravn(L, d) {
     const t = d.t, W = (a, y, b) => { L.vingev.rotation.set(0, y, a); L.vingeh.rotation.set(0, -y, -a); L.vingev2.rotation.set(0, y * .8, b); L.vingeh2.rotation.set(0, -y * .8, -b); };
     if (d.st === 'jag' || d.st === 'flyv') { const w = S(t * 5.5); W(w * .55 + .15, 0, S(t * 5.5 - .9) * .5); L.krop.rotation.x = .42; L.krop.position.y += .5 + w * -.16; L.bv.rotation.x = L.bh.rotation.x = d.st === 'jag' ? -.6 : .9; L.hals.rotation.x = -.2; L.kaeb.rotation.x = d.st === 'jag' ? .45 + S(t * 14) * .1 : 0; L.hale.rotation.x = -.2; }
     else { const o = d.op ?? .3; W(-.95 + S(t * 1.2) * .03, 1.05, -.15); L.hoved.rotation.z = Math.round(S(t * 1.1) * 1.4) * .32; L.hoved.rotation.y = Math.round(S(t * .73) * 1.6) * .35; L.hals.rotation.x = .15 - o * .3; L.krop.rotation.x = -.18; L.hale.rotation.x = .3; if (d.st === 'sluger') { L.kaeb.rotation.x = .75; L.hals.rotation.x = .7; } }
-    if (d.hug > 0) { L.hals.rotation.x += S(d.hug * 3.14) * .7; L.kaeb.rotation.x = .6; }
+    if (d.hug > 0) { L.hals.rotation.x += hugH(d) * .7; L.kaeb.rotation.x = .6; }
   },
   // 'lur' under vandet, 'spiller' violin, 'spring' griber, 'traet'
   noekken(L, d) {

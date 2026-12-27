@@ -36,6 +36,8 @@ const S = {
   kappe: `<path d="M12 2c4 0 4 4 4 5 4 3 5 9 5 14-5 1-13 1-18 0 0-5 1-11 5-14 0-1 0-5 4-5z"/><path ${M} d="M12 9v12M8 8c2 2 6 2 8 0"/><circle cx="12" cy="9.500" r="1.500" fill="#f2c14e"/>`,
   saek: `<path d="M8 3h8l-1.500 4C20 10 21 14 20 18c-.7 3-3 3-8 3s-7.300 0-8-3c-1-4 0-8 5.500-11z"/><path fill="none" stroke="#e8cf9c" stroke-width="1.800" stroke-linecap="round" d="M8.500 7.500h7M15 8l2 4"/>`,
   port: `<path d="M2 6l2-4 2 4v15H2zM18 6l2-4 2 4v15h-4z"/><path d="M7 8.500l5-1.500 5 1.500V20H7z" fill="#d09a5c"/><path ${M} d="M12 7v13M7 11.500h10M7 17l5-5.500M17 17l-5-5.500"/>`,
+  laas_paa: `<path ${L} d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle ${L} cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="2"/>`,
+  rul: `<path ${L} d="M19.500 12a7.500 7.500 0 1 1-3-6"/><path d="M20.500 2.500v7h-7z"/><circle cx="12" cy="12" r="2.600"/>`,
   mur: `<path d="M3 7l2-4 2 4v14H3zM8 7l2-4 2 4v14H8zM13 7l2-4 2 4v14h-4zM18 7l1.700-4L21.500 7v14H18z"/><path ${M} d="M2 11h20M2 17h20"/>`,
   pigge: `<path d="m2 20 6-16 1 16zM9.500 20 13 3l2 17zM16 20l6-14-1 14z"/><path d="M2 19h20v2.500H2z" opacity=".7"/>`,
   saks: `<path d="M3 14c2-9 16-9 18 0l-2.500-1L17 16l-2-3-1.500 3-1.500-3-1.500 3L9 13l-2 3-1.500-3z" fill="#cfd3cd"/><path d="M3 17h18l-2 4H5z" fill="#8f948f"/>`,

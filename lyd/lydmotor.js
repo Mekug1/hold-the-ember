@@ -9,7 +9,7 @@ const kl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, vaelg = a => a[floor(
 
 // Lyde i verden: r = afstand hvor lyden er halveret, rum = efterklang, kun = mindste tid mellem to (sek.), ton = tilfældig tonehøjde.
 const V = {
-  hug: { r: 14 }, fald: { r: 26, rum: .3 }, sving: { r: 7 }, sving_glod: { r: 8 }, ram: { r: 12 }, ping: { r: 14, rum: .2 }, skud: { r: 16, rum: .15 }, traef_pil: { r: 14 }, puf: { r: 12, rum: .3 }, hak: { r: 18, rum: .15, kun: .09 }, braek: { r: 20, rum: .25 }, klap: { r: 18 },
+  rul_a: { r: 8 }, rul_b: { r: 8 }, undveg: { v: .9 }, hug: { r: 14 }, fald: { r: 26, rum: .3 }, sving: { r: 8, ton: .06 }, sving_let: { r: 7, ton: .06 }, sving_klinge: { r: 7, ton: .05 }, sving_glod: { r: 9, ton: .05 }, ram: { r: 12 }, ping: { r: 14, rum: .2 }, skud: { r: 16, rum: .15 }, traef_pil: { r: 14 }, puf: { r: 12, rum: .3 }, hak: { r: 18, rum: .15, kun: .09 }, braek: { r: 20, rum: .25 }, klap: { r: 18 },
   ild: { r: 14 }, ildud: { r: 40, ton: 0 }, lyn: { v: .95, r: 120, ton: .1 }, meteor: { r: 80, rum: .3 }, plask: { r: 14, rum: .1 }, horn: { v: .8, r: 200, rum: .5, ton: 0 }, lur: { v: .55, r: 70, rum: .5, ton: 0 }, benfloejte: { v: .8, r: 30, rum: .4 },
   hest: { r: 26, rum: .35, ton: .02, bus: 'skygge' }, hest_hov: { v: 1.25, r: 15, rum: .3, bus: 'skygge' }, hest_hvin: { r: 30, rum: .4, bus: 'skygge' }, snus: { v: 1.2, r: 11, bus: 'skygge' }, gumle: { v: 1.1, r: 11, bus: 'skygge' },
   ravn: { r: 28, rum: .45, bus: 'skygge' }, vinge: { r: 10, bus: 'skygge' }, vinge_toer: { v: 1.2, r: 13, rum: .15, bus: 'skygge' }, sug: { v: 1, r: 16, ton: 0, bus: 'skygge' }, brum: { r: 40, bus: 'skygge' }, orm_hvaes: { r: 24, rum: .2, bus: 'skygge' },
@@ -30,7 +30,8 @@ const INS = { lyre: ['i_lyre', 50], lyre_h: ['i_lyre_h', 69], klokke: ['i_klokke
 // De optagne instrumenter: [optagelse, styrke, anslag, udklang]. Dybe strygertoner tages på cello.
 const REC = { lyre: ['i_lyre', 1], lyre_h: ['i_lyre', .8], klokke: ['i_klokke', .9], stryger: ['i_stryger', .75, .06, .35], cello: ['i_cello', .85, .08, .45], bas: ['i_bas', 1.5, .12, .8], floejte: ['i_floejte', 1.5, .03, .2], kor: ['i_kor', .85, .35, .9], horn: ['i_horn', 2, .04, .35] };
 // Lyde sat sammen af flere lag, der trækkes hver for sig: [optagelse, styrke, chance]
-const LAG = { hug: [['hug_a', 1, 1], ['hug_b', 1, 1], ['hug_c', 1, .6]], ram: [['ram_a', .8, 1], ['ram_b', .7, 1]] };
+const SVING = { spyd: 'sving_let', segl: 'sving_klinge', gloedesvaerd: 'sving_glod', tordenlanse: 'sving' };
+const LAG = { rul: [['rul_a', 1, 1]], hug: [['hug_a', 1, 1], ['hug_b', 1, 1], ['hug_c', 1, .6]], ram: [['ram_a', .8, 1], ['ram_b', .7, 1]] };
 const RESERVE = { vind2: 'vind', regn2: 'regn' }; // løkker, der kun findes som optagelse
 const FOERST = ['klik', 'aabn', 'luk', 'fejl', 'besked', 'advarsel', 'i_lyre', 'i_lyre_h', 'i_floejte', 'i_bas', 'i_stryger', 'i_kor', 'i_klokke', 'baal', 'vind', 'loev', 'hug', 'fald', 'sving', 'ram', 'av', 'faa', 'skridt_skov', 'fugl', 'lav', 'byg', 'kiste', 'spis', 'ild'];
 const SIDST = ['tam', 'drik', 'vinge', 'i_rasle'];
@@ -114,7 +115,7 @@ export function skabLydmotor({ land = () => 'skov', ctx: fast = null } = {}) {
     let g = (c.v ?? 1) * (o.v ?? 1) * (R && c.bus !== 'ui' ? .82 + random() * .32 : 1), pan = o.pan || 0, f = 0; if (o.x !== undefined) { const s = sted(o.x, o.z, c.r); g *= s.g; pan = s.pan; if (s.d > 9) f = s.f; } if (g < .012) return null;
     if (stemmer.size >= 26) { let l = null; for (const s of stemmer) if (!l || s.g < l.g) l = s; if (!l || l.g > g) return null; try { l.s.stop(); } catch { /* allerede slut */ } stemmer.delete(l); }
     sidst[navn] = t; const s = A.createBufferSource(), u0 = R ? traek(R) : null; s.buffer = R ? R.b : byg(navn, floor(random() * OPSKRIFTER[navn].antal)); s.playbackRate.value = (o.ton || 1) * (1 + (random() * 2 - 1) * (c.ton ?? (R ? .07 : .05)));
-    const n = A.createGain(); n.gain.value = g; let u = s; if (f) { const q = A.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = loft(f); u.connect(q); u = q; } if (pan) { const q = A.createStereoPanner(); q.pan.value = pan; u.connect(q); u = q; } u.connect(n); n.connect(G.bus[c.bus || 'effekt']);
+    const n = A.createGain(); n.gain.value = g; let u = s; if (f) { const q = A.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = loft(f); u.connect(q); u = q; } if (pan || o.fra) { const q = A.createStereoPanner(); q.pan.value = pan; if (o.fra) { q.pan.setValueAtTime(o.fra, t); q.pan.linearRampToValueAtTime(o.til, t + .22); } u.connect(q); u = q; } u.connect(n); n.connect(G.bus[c.bus || 'effekt']);
     if (c.rum || zone === 'dyb' && c.bus !== 'ui') { const q = A.createGain(); q.gain.value = max(c.rum || 0, zone === 'dyb' ? .5 : 0); n.connect(q); q.connect(G.rum); }
     const e = { s, g }; stemmer.add(e); s.onended = () => { stemmer.delete(e); n.disconnect(); }; if (R) s.start(t + (o.om || 0), max(0, u0[0]), u0[1]); else s.start(t + (o.om || 0)); return e;
   }
@@ -158,18 +159,24 @@ export function skabLydmotor({ land = () => 'skov', ctx: fast = null } = {}) {
   })();
 
   // ---------- hændelser fra motoren ----------
+  let side = 1, traf = false;
   const H = {
-    besked: e => spil(e.slem ? 'advarsel' : 'besked', { v: e.slem ? .6 : .5 }), faa: () => spil('faa'), sving: e => spil(S?.p.vaaben === 'gloedesvaerd' && !e.oekse ? 'sving_glod' : 'sving'), hug: e => spil('hug', e), fald: e => spil('fald', e), ram: e => { spil('ram', e); const m = S?.dyr.find(q => q.id === e.id); if (m && random() < .4) dyrLyd(m, 'hug', .7); },
+    besked: e => spil(e.slem ? 'advarsel' : 'besked', { v: e.slem ? .6 : .5 }), faa: () => spil('faa'), sving: e => { // våbnet afgør lyden. Rammer slaget, holder suset sig bag træfferen
+      const mig = e.id === undefined || e.id === S?.p.id, q = mig ? S?.p : S?.spillere?.find(x => x.id === e.id); if (!mig && (!q || q.zone !== S.p.zone)) return; const w = e.oekse || q?.vaaben || '';
+      const n = SVING[w] || (/oekse/.test(w) ? 'sving' : 'sving_let'), k = side = -side; spil(opt.has(n) ? n : w === 'gloedesvaerd' ? 'sving_glod' : 'sving', mig ? { v: traf ? .55 : 1, fra: .55 * k, til: -.55 * k } : { x: q.x, z: q.z, v: traf ? .4 : .7 });
+    }, hug: e => spil('hug', e), fald: e => spil('fald', e), ram: e => { spil('ram', e); const m = S?.dyr.find(q => q.id === e.id); if (m && random() < .4) dyrLyd(m, 'hug', .7); },
     av: () => { spil('av'); duk(.6, .5); }, ping: e => spil('ping', e), skud: e => spil('skud', e.mig ? {} : e), dyrdoed: e => dyrLyd(e, 'doed', 1), puf: e => spil('puf', e),
     hvin: e => { spil({ gravso: 'gravso_hvin', lindorm: 'orm_hvaes', natravn: 'ravn', noekken: 'plask' }[e.k] || (zone === 'dyb' ? 'gravso_hvin' : 'hest_hvin'), e); duk(.35, 1.6); }, ravn: e => { spil('ravn', e); duk(.35, 2); }, hest: e => { spil('hest', { ...e, v: 1.3 }); duk(.25, 3.2); }, brum: e => { spil('brum', e); duk(.4, 3); }, plask: e => spil('plask', e),
     horn: () => { duk(.3, 2.5); spil('benfloejte', { pan: -.7, v: .8 }); spil('benfloejte', { pan: .6, v: .6, om: .9 }); spil('benfloejte', { pan: -.1, v: .5, om: 1.7 }); }, nat: () => { duk(.1, 5); spil('nat'); }, daggry: () => { duk(.1, 5); spil('daggry'); }, ild: e => spil('ild', e.x === undefined && S?.p.zone !== 'dyb' ? { x: 0, z: 0 } : e), ildud: () => { spil('ildud', { x: 0, z: 0 }); duk(.2, 4); },
     niveau: () => { duk(.3, 3); spil('niveau'); }, lav: e => spil(e.byg ? 'byg' : 'lav', e.x === undefined ? {} : e), saet: e => spil('byg', e), kiste: e => spil('kiste', e), spis: () => spil('spis'), drik: () => spil('drik'), forbind: () => spil('forbind'), klik: () => spil('lygte'), klap: e => spil('klap', e), hak: e => spil('hak', e), braek: e => spil('braek', e),
     lyn: e => { const d = e.x === undefined ? 60 : sted(e.x, e.z).d; spil('lyn', { ...e, om: min(2.5, d / 60) }); }, meteor: e => spil('meteor', e), gnist: () => { duk(.2, 2.5); spil('gnist'); }, nede: () => { duk(.3, 2); spil('av', { ton: .7 }); spil('hjerte', { om: .5 }); }, oppe: () => spil('opgaande'), doed: () => { band.skift(null); spil('doed'); }, sejr: () => { band.skift(null); spil('sejr'); }, fanfare: () => { duk(.4, 2); spil('fanfare'); }, zone: () => spil('zone'),
     // klar til Spildesigns nye regler
-    lur: e => { spil('lur', e.mig ? {} : e); duk(.4, 2.5); }, benfloejte: e => spil('benfloejte', e), snus: e => spil('snus', e), gumle: e => spil('gumle', e), sug: e => { spil('sug', e); duk(.2, 2.4); }, sten: e => spil('sten' + (1 + (e.n || 0) % 4), e), fortael: () => band.engang('fortael'), kast: () => spil('kast'), bid: () => spil('bid'), tam: e => spil('tam', e), fejl: () => spil('fejl'), hvaes: e => spil(e.k === 'lindorm' ? 'orm_hvaes' : 'hugorm', e), violin: () => duk(.4, 2), klokke: e => { spil('sten4', { ...e, ton: .5 }); duk(.4, 2.5); }, sluk: e => spil('puf', { ...e, v: .7 }), rune: e => spil('sten1', e), sagn: () => { duk(.4, 2); spil('sten3'); }, brev: () => spil('aabn'), evne: () => spil('opgaande', { v: .7 }), haendelse: () => { duk(.4, 2); spil('zone'); }, finale: () => { duk(.2, 4); spil('nat'); }, aabn: () => spil('aabn'), luk: () => spil('luk'),
+    lur: e => { spil('lur', e.mig ? {} : e); duk(.4, 2.5); }, benfloejte: e => spil('benfloejte', e), snus: e => spil('snus', e), gumle: e => spil('gumle', e), sug: e => { spil('sug', e); duk(.2, 2.4); }, sten: e => spil('sten' + (1 + (e.n || 0) % 4), e), fortael: () => band.engang('fortael'), kast: () => spil('kast'),
+    rul: e => { const mig = e.id === undefined || e.id === S?.p.id, o = mig ? {} : { x: e.x, z: e.z }, v = mig ? 1 : .6, b = bund(S && !mig ? { x: e.x, z: e.z, zone: S.p.zone } : S?.p); spil('rul', { ...o, v }); if (b === 'skov') spil('rul_b', { ...o, v }); else { spil('skridt_' + b, { ...o, v: v * 1.3, om: .1 }); spil('skridt_' + b, { ...o, v: v * .9, om: .3 }); } },
+    undveg: () => { spil('undveg', { pan: random() < .5 ? -.75 : .75 }); duk(.6, .5); }, bid: () => spil('bid'), tam: e => spil('tam', e), fejl: () => spil('fejl'), hvaes: e => spil(e.k === 'lindorm' ? 'orm_hvaes' : 'hugorm', e), violin: () => duk(.4, 2), klokke: e => { spil('sten4', { ...e, ton: .5 }); duk(.4, 2.5); }, sluk: e => spil('puf', { ...e, v: .7 }), rune: e => spil('sten1', e), sagn: () => { duk(.4, 2); spil('sten3'); }, brev: () => spil('aabn'), evne: () => spil('opgaande', { v: .7 }), haendelse: () => { duk(.4, 2); spil('zone'); }, finale: () => { duk(.2, 4); spil('nat'); }, aabn: () => spil('aabn'), luk: () => spil('luk'),
   };
   function dyrLyd(m, slags, v = 1) { const d = D[m.k]; if (!d) return; const n = d[slags] ?? (slags === 'doed' ? d.hug : null); if (n) spil(n, { x: m.x, z: m.z, v, ton: (d.ton || 1) * (slags === 'doed' ? .8 : 1) }); }
-  function haendelser(ev) { if (!klar()) return; for (const e of ev) { try { H[e.t]?.(e); } catch (f) { console.warn('Lyd', e.t, f); } } }
+  function haendelser(ev) { if (!klar()) return; traf = ev.some(e => e.t === 'ram' || e.t === 'hug' || e.t === 'ping' || e.t === 'hak'); for (const e of ev) { try { H[e.t]?.(e); } catch (f) { console.warn('Lyd', e.t, f); } } }
 
   // ---------- stemning: 10 gange i sekundet ----------
   const tid = {}; const hver = (k, dt, a, b) => { if ((tid[k] = (tid[k] ?? a + random() * (b - a)) - dt) > 0) return false; tid[k] = a + random() * (b - a); return true; };
@@ -216,7 +223,8 @@ export function skabLydmotor({ land = () => 'skov', ctx: fast = null } = {}) {
   }
   let ens = null, ensT = 0;
   const gang = new Map();
-  function skridt(q, dt, v) { let x = gang.get(q.id ?? 0); if (!x) gang.set(q.id ?? 0, x = { x: q.x, z: q.z, d: 0 }); const d = hypot(q.x - x.x, q.z - x.z); x.x = q.x; x.z = q.z; if (d > 3) return; x.d += d; const fart = d / max(dt, .001); if (fart < .4) return; if (x.d > (fart > 6.4 ? 2.5 : 1.75)) { x.d = 0; const l = q.zone === 'dyb' ? 'sten' : { skov: 'skov', frost: 'sne', aske: 'aske', sump: 'sump' }[land(q.x, q.z)] || 'skov'; spil('skridt_' + (l === 'skov' && S.vejr === 'sne' ? 'sne' : l), { x: q.x, z: q.z, v: v * (fart > 6.4 ? 1.2 : .85) }); } }
+  const bund = q => { const l = !q ? 'skov' : q.zone === 'dyb' ? 'sten' : { skov: 'skov', frost: 'sne', aske: 'aske', sump: 'sump' }[land(q.x, q.z)] || 'skov'; return l === 'skov' && S?.vejr === 'sne' ? 'sne' : l; }; // underlaget under en spiller
+  function skridt(q, dt, v) { let x = gang.get(q.id ?? 0); if (!x) gang.set(q.id ?? 0, x = { x: q.x, z: q.z, d: 0 }); const d = hypot(q.x - x.x, q.z - x.z); x.x = q.x; x.z = q.z; if (d > 3) return; x.d += d; const fart = d / max(dt, .001); if (fart < .4) return; if (x.d > (fart > 6.4 ? 2.5 : 1.75)) { x.d = 0; spil('skridt_' + bund(q), { x: q.x, z: q.z, v: v * (fart > 6.4 ? 1.2 : .85) }); } }
 
   /** Kaldes hver frame. tilstand = {S, M, yaw?}. Uden S spilles forsidens musik. */
   function opdater(dt, t = {}) {

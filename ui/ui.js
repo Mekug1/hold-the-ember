@@ -8,6 +8,7 @@ import { lavTouch } from './ui-touch.js';
 import { lavKort } from './ui-kort.js';
 import { lavTavler, esc } from './ui-tavler.js';
 import { lavByg } from './ui-byg.js';
+import { lavLaas } from './ui-laas.js';
 import { lavMission } from './ui-mission.js';
 import { lavStart, hentInd, gemInd, hjul, hjulVinkel } from './ui-start.js';
 
@@ -45,13 +46,14 @@ export function lavUI(opt = {}) {
     <button class="gv-knap gv-vaaben" aria-label="Switch weapon"><span></span></button><button class="gv-knap gv-hel" aria-label="Use bandage"><span></span><b class="n tal"></b></button>
     <button class="gv-knap gv-spis" aria-label="Eat"><span></span><b class="n tal"></b></button><button class="gv-knap gv-evne" aria-label="Ability">${svg('evne')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
     <button class="gv-knap gv-lur" aria-label="Blow the Bronze Horn">${svg('lur')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
+    <button class="gv-knap gv-laas" aria-label="Lock on">${svg('laas_paa')}</button><button class="gv-knap gv-rul" aria-label="Dodge roll">${svg('rul')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button><div class="gv-sigte" hidden><b></b><div class="spor"><i></i></div></div>
     <div class="gv-brug"><button class="br"></button></div><div class="gv-faa"></div>
     <div class="gv-maerke" hidden><div>${svg('flamme')}</div><span class="tal skygge"></span></div><div class="gv-lyt" hidden>${svg('oere')}<div class="t"></div><div class="spor"><i></i></div></div><div class="gv-sagn" hidden><p></p><div class="spor"><i></i></div></div>
     <div class="gv-byg" hidden><p class="gv-bygt" role="status"></p><button data-b="nej">${svg('kryds')}Cancel</button><button data-b="drej">${svg('drej')}Turn</button><button data-b="ja" class="ja">${svg('flueben')}Place</button></div>
     <div class="gv-nede" hidden><h2></h2><div class="tid tal"></div><p></p></div></div>
     <div class="gv-start" hidden></div><div class="gv-slor" hidden></div><div class="gv-beskeder" role="status"></div>`;
   rod.append(R);
-  const q = s => R.querySelector(s), E = { hud: q('.gv-hud'), felt: q('.gv-felt'), pind: q('.gv-pind'), knop: q('.knop'), vig: q('.gv-vig'), kold: q('.gv-kold'), hjul: q('.gv-hjulh'), dag: q('.gv-stav .dag'), doegn: q('.gv-doegn i'), ild: q('.gv-ild'), nv: q('.gv-ild .nv'), ildb: q('.gv-ild .spor i'), vej: q('.gv-ild .vej'), hp: q('.gv-hp'), hpn: q('.gv-hp .nu'), hpe: q('.gv-hp .efter'), hpt: q('.gv-hp b'), gn: q('.gv-gn'), ven: q('.gv-ven'), mini: q('.gv-mini canvas'), fuld: q('.gv-lille .fuld i'), angrib: q('.gv-angrib'), lys: q('.gv-lys'), vaaben: q('.gv-vaaben'), hel: q('.gv-hel'), spis: q('.gv-spis'), evne: q('.gv-evne'), lur: q('.gv-lur'), brug: q('.gv-brug'), br: q('.br'), faa: q('.gv-faa'), lyt: q('.gv-lyt'), sagn: q('.gv-sagn'), byg: q('.gv-byg'), bygt: q('.gv-bygt'), nede: q('.gv-nede'), start: q('.gv-start'), slor: q('.gv-slor'), besk: q('.gv-beskeder'), trin: q('.gv-trin') };
+  const q = s => R.querySelector(s), E = { hud: q('.gv-hud'), felt: q('.gv-felt'), pind: q('.gv-pind'), knop: q('.knop'), vig: q('.gv-vig'), kold: q('.gv-kold'), hjul: q('.gv-hjulh'), dag: q('.gv-stav .dag'), doegn: q('.gv-doegn i'), ild: q('.gv-ild'), nv: q('.gv-ild .nv'), ildb: q('.gv-ild .spor i'), vej: q('.gv-ild .vej'), hp: q('.gv-hp'), hpn: q('.gv-hp .nu'), hpe: q('.gv-hp .efter'), hpt: q('.gv-hp b'), gn: q('.gv-gn'), ven: q('.gv-ven'), mini: q('.gv-mini canvas'), fuld: q('.gv-lille .fuld i'), angrib: q('.gv-angrib'), lys: q('.gv-lys'), vaaben: q('.gv-vaaben'), hel: q('.gv-hel'), spis: q('.gv-spis'), evne: q('.gv-evne'), lur: q('.gv-lur'), laas: q('.gv-laas'), rul: q('.gv-rul'), maal: q('.gv-sigte'), brug: q('.gv-brug'), br: q('.br'), faa: q('.gv-faa'), lyt: q('.gv-lyt'), sagn: q('.gv-sagn'), byg: q('.gv-byg'), bygt: q('.gv-bygt'), nede: q('.gv-nede'), start: q('.gv-start'), slor: q('.gv-slor'), besk: q('.gv-beskeder'), trin: q('.gv-trin') };
 
   // Skriver kun til siden, når noget er ændret. Det holder spillet glat på telefonen.
   const sidst = new WeakMap(), gl = (el, k, v) => { let m = sidst.get(el); if (!m) sidst.set(el, m = {}); if (m[k] === v) return false; m[k] = v; return true; };
@@ -60,8 +62,8 @@ export function lavUI(opt = {}) {
 
   const C = { D, V, M: null, ind: hentInd(), meta: meta || { rav: 0, kl: {}, ejet: Object.keys(D.KLASSER).filter(k => !D.KLASSER[k].pris), bed: {}, opg: null }, start, net: { tilstand: 'alene' }, tilstand: { arg: {} }, eget: forsidebillede, platform: opt.platform || 'claude', iSpil: false, sammen: false };
   let tavle = null, ts = 1, ks = 1, yaw = 0, vedSlut = null, peger = false, tegnT = 0, hudT = 1, kortSe = null, hpFoer = null, holder = false, introF = null, slutVist = false, venteTegn = false;
-  const T = C.tilstand, touch = lavTouch({ felt: E.felt, pind: E.pind, knop: E.knop, angreb: E.angrib, kan: () => C.iSpil && !tavle && !introF, venstre: () => C.ind.venstre, skala: () => ks, foelsom: () => C.ind.foelsom, vendY: () => C.ind.vendY, autoLoeb: () => C.ind.autoLoeb, foelg: () => C.ind.foelg, sigt: () => C.M ? bygger.sigt(C.M.S.p) : 0, vedKig: () => bygger.kiggede(), vedTast });
-  const lydNu = n => { try { typeof lyd === 'function' ? lyd(n) : lyd?.spil?.(n); } catch {} }, klik = () => lydNu('klik'), bygger = lavByg({ D, lyd: n => lydNu(n) });
+  const T = C.tilstand, touch = lavTouch({ felt: E.felt, pind: E.pind, knop: E.knop, angreb: E.angrib, kan: () => C.iSpil && !tavle && !introF, venstre: () => C.ind.venstre, skala: () => ks, foelsom: () => C.ind.foelsom, vendY: () => C.ind.vendY, autoLoeb: () => C.ind.autoLoeb, foelg: () => C.ind.foelg, sigt: () => C.M ? bygger.sigt(C.M.S.p) : 0, vedKig: () => bygger.kiggede(), vedTast, maal: () => laas.sigt(), vedStroeg: h => laas.skift(h), vedTryk: (x, y) => { if (C.M && !bygger.nu) laas.tryk(x, y); } });
+  const lydNu = n => { try { typeof lyd === 'function' ? lyd(n) : lyd?.spil?.(n); } catch {} }, klik = () => lydNu('klik'), bygger = lavByg({ D, lyd: n => lydNu(n) }), laas = lavLaas({ D, el: E.maal, lyd: n => lydNu(n), besked: m => besked(m) });
 
   // ---------- handlinger ----------
   C.kald = (navn, ...a) => { if (!C.M && !handling) return; try { return handling ? handling(navn, ...a) : C.M.gor[navn]?.(...a); } catch (e) { console.warn('handling', navn, e); } };
@@ -80,16 +82,18 @@ export function lavUI(opt = {}) {
   function skiftVaaben() { const p = C.M.S.p, l = vaabenListe(p); if (l.length > 1) { klik(); C.kald('vaaben', l[(l.indexOf(p.vaaben) + 1) % l.length]); } }
   // Spiser det mindste, der dækker sulten, så de gode retter ikke går til spilde. Rå mad tages aldrig af sig selv.
   function bedsteMad() { const p = C.M.S.p, mgl = 100 - p.sult; return Object.keys(p.taske).filter(k => D.TING[k]?.sult && !(D.TING[k].hp < 0)).sort((a, b) => Math.abs(D.TING[a].sult - mgl) - Math.abs(D.TING[b].sult - mgl))[0]; }
+  // Rullet følger stikket. Uden stik bestemmer motoren retningen.
+  function rul() { const i = touch.ind; C.kald('rul', Math.hypot(i.x, i.y) > .1 ? yaw + Math.atan2(-i.x, -i.y) : undefined); hudT = 1; }
   const knapper = {
     '.gv-trin': () => { if (mis.tryk()) aabn('mission'); },    '.pa': () => aabn('pause'), '.sk': () => aabn('saek'), '.gv-mini': () => aabn('kort'), '.gv-lys': () => C.kald('lys'), '.gv-vaaben': skiftVaaben, '.gv-hel': () => C.kald('hurtigHel'),
-    '.gv-spis': () => { const k = bedsteMad(); if (k) C.kald('spis', k); }, '.gv-evne': () => C.kald('evne'), '.gv-lur': () => C.kald('lur'),
+    '.gv-spis': () => { const k = bedsteMad(); if (k) C.kald('spis', k); }, '.gv-evne': () => C.kald('evne'), '.gv-lur': () => C.kald('lur'), '.gv-laas': () => { laas.knap(); hudT = 1; }, '.gv-rul': rul,
     '.br': () => { const n = C.M?.naer(); if (n?.hold) hold(true); else brug(); }, '[data-b=nej]': () => { bygger.stop(); hudT = 1; }, '[data-b=drej]': drejByg, '[data-b=ja]': saetNed,
   };
   for (const s in knapper) { const el = q(s); el.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button) return; el.classList.add('nede'); if (C.iSpil && !tavle) knapper[s](); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, () => { el.classList.remove('nede'); if (s === '.br') hold(false); }); el.addEventListener('click', e => { if (e.detail === 0 && C.iSpil && !tavle) { knapper[s](); if (s === '.br' && holder) setTimeout(() => hold(false), 4200); } }); }
   function vedTast(kode) {
     if (introF) { if (['Escape', 'Enter', 'Space'].includes(kode)) introSlut(); return true; }
     if (tavle) { if (kode === 'Escape') { luk(); return true; } return false; } if (!C.iSpil) return false;
-    const f = { KeyE: () => brug(), KeyF: () => C.kald('lys'), KeyQ: skiftVaaben, KeyH: () => C.kald('hurtigHel'), KeyI: () => aabn('saek'), KeyM: () => aabn('kort'), KeyJ: () => aabn('mission'), Escape: () => bygger.nu ? bygger.stop() : aabn('pause'), KeyR: () => bygger.nu && drejByg(), Enter: () => bygger.nu && saetNed() }[kode]; if (f) { f(); return true; } return false;
+    const f = { KeyE: () => brug(), KeyF: () => C.kald('lys'), KeyQ: skiftVaaben, KeyH: () => C.kald('hurtigHel'), KeyI: () => aabn('saek'), KeyM: () => aabn('kort'), KeyX: () => { if (D.REDSKAB[C.M.S.p.vaaben]?.slags === 'fjern') laas.knap(); }, KeyC: () => C.M.gor.rul && rul(), KeyJ: () => aabn('mission'), Escape: () => bygger.nu ? bygger.stop() : aabn('pause'), KeyR: () => bygger.nu && drejByg(), Enter: () => bygger.nu && saetNed() }[kode]; if (f) { f(); return true; } return false;
   }
 
   // ---------- byggeri ----------
@@ -127,7 +131,7 @@ export function lavUI(opt = {}) {
     const b = R.clientWidth || innerWidth, h = R.clientHeight || innerHeight, m = Math.min(b, h); ts = m < 500 ? cl(m / 390, .84, 1.08) : m < 900 ? 1.2 : 1.3; ks = (m < 500 ? cl(m / 390, .84, 1.06) : 1.22) * C.ind.knap; if (b > h && h < 500) ks = Math.min(ks, Math.max(.8, (h - 122) / 250)); // lave skærme: hold handlingsknappen fri af målerne
     R.style.setProperty('--s', ts); R.style.setProperty('--k', ks); R.style.setProperty('--H', h + 'px'); R.style.setProperty('--W', b + 'px'); R.classList.toggle('venstre', C.ind.venstre);
     const side = C.ind.venstre ? 'left' : 'right', ind = C.ind.venstre ? 'var(--v)' : 'var(--h)', st = (el, x, y, d) => { el.style.left = el.style.right = ''; el.style[side] = `calc(${ind} + ${x * ks}px)`; el.style.bottom = `calc(var(--b) + ${y * ks}px)`; el.style.width = el.style.height = d * ks + 'px'; el.style.translate = `${C.ind.venstre ? -50 : 50}% 50%`; };
-    st(E.angrib, 50, 50, 92); st(E.lys, 30, 142, 56); st(E.vaaben, 114, 112, 58); st(E.hel, 134, 34, 54); st(E.spis, 98, 178, 54); st(E.evne, 184, 86, 56); st(E.lur, 168, 150, 50);
+    st(E.angrib, 50, 50, 92); st(E.lys, 30, 138, 54); st(E.vaaben, 114, 112, 58); st(E.rul, 134, 34, 58); st(E.hel, 190, 30, 50); st(E.laas, 64, 186, 50); st(E.spis, 120, 180, 52); st(E.evne, 184, 86, 56); st(E.lur, 168, 150, 50);
     E.brug.style.left = E.brug.style.right = ''; E.brug.style[side] = ind; E.brug.style.bottom = `calc(var(--b) + ${214 * ks}px)`;
   }
   const ro = new ResizeObserver(placer); ro.observe(R); placer();
@@ -162,7 +166,8 @@ export function lavUI(opt = {}) {
   function tegn(M, dt, o = {}) {
     if (!M) return;
     C.M = M; if (o.yaw !== undefined) yaw = o.yaw; const S = M.S, P = S.p, ande = (S.spillere || o.venner || []).filter(p => p.id !== M.mig && !p.vaek); C.sammen = !!ande.length || C.net.vaert === false; touch.opdater(); if (!C.iSpil) return; const nede = P.nede > 0, ude = !!P.ude;
-    if (touch.ind.angrib && P.cd <= 0 && !tavle && !bygger.nu && !nede && !ude) C.kald('angrib');
+    if (touch.ind.angrib && P.cd <= 0 && !tavle && !bygger.nu && !nede && !ude) { const s = laas.skud(); if (s) C.kald('angrib', ...s); }
+    laas.opdater(M, dt, yaw, o.skaerm, !bygger.nu && !S.slut);
     if (bygger.nu) bygger.opdater(M, yaw); const byg = bygger.nu;
     mis.tegn(M, dt, yaw, o.skaerm, !!tavle || nede || ude || !!S.slut || slutVist || !!byg || !!R.querySelector('.gv-dag'));
     // Målere, knapper og kort følger med ti gange i sekundet. Kun stik, hug, byggeri og missionens pil skal med i hver frame.
@@ -182,6 +187,8 @@ export function lavUI(opt = {}) {
     const med = P.taske.forbinding ? 'forbinding' : P.taske.salve ? 'salve' : null; vis_(E.hel, kamp && !!med && h < .8); if (med) { html(E.hel.firstElementChild, ikon(D, med)); E.hel.firstElementChild.style.cssText ||= 'display:contents'; tekst(E.hel.lastElementChild, String(P.taske[med])); }
     const mad = P.sult < 60 ? bedsteMad() : null; vis_(E.spis, kamp && !!mad); if (mad) { html(E.spis.firstElementChild, ikon(D, mad)); E.spis.firstElementChild.style.cssText ||= 'display:contents'; tekst(E.spis.lastElementChild, String(P.taske[mad])); }
     const ev = D.KLASSER[P.klasse]?.evne; vis_(E.evne, kamp && !!ev && !!M.gor.evne); if (ev) { ring(E.evne, 1 - (P.evneCd || 0) / ev.cd); kl(E.evne, 'fast', P.evneCd > 0); if (gl(E.evne, 'al', ev.n)) E.evne.setAttribute('aria-label', ev.n); } const lur = P.red.includes('lur') && M.gor.lur; vis_(E.lur, kamp && !!lur); if (lur) ring(E.lur, 1 - (P.lurCd || 0) / D.REDSKAB.lur.cd);
+    const fj = W?.slags === 'fjern'; vis_(E.laas, kamp && fj); if (fj) { const til = laas.id !== null; kl(E.laas, 'til', til); kl(E.laas, 'fast', !til && !laas.klar()); if (gl(E.laas, 'al', til)) E.laas.setAttribute('aria-label', til ? 'Let go of target' : 'Lock on'); }
+    vis_(E.rul, kamp && !!M.gor.rul); if (M.gor.rul) { const r = D.SPILLER.rul || {}; ring(E.rul, 1 - (P.rulCd || 0) / (r.pause || 1)); kl(E.rul, 'fast', P.ud < (r.ud || 0)); }
     const n = kamp && !tavle ? M.naer() : null; vis_(E.br, !!n); if (n) { const ik = n.t === 'saml' && D.TING[n.q?.k] ? ikon(D, n.q.k) : svg(KONTEKST[n.t] || 'haand'); const ho = n.hold && P.loefter > 0 ? `background:linear-gradient(90deg,#9cc05a ${Math.round(P.loefter * 100)}%,#f2c14e 0)` : ''; html(E.br, `${ik}<span>${esc(n.hold ? 'Hold: ' + n.m : n.m)}</span>`); if (gl(E.br, 'ho', ho)) E.br.style.cssText = ho; } else if (holder) hold(false);
     // farer, der skal mærkes i fingrene
     let lyt = null; const nok = S.dyr.find(m => m.k === 'noekken' && (!m.maal || m.maal === P.id) && Math.hypot(m.x - P.x, m.z - P.z) < (D.SKYGGER?.noekken?.r || 26)); const ravn = !D.SKYGGER && S.dyr.find(m => m.k === 'natravn' && m.st !== 'jag' && m.op !== undefined);
@@ -202,13 +209,14 @@ export function lavUI(opt = {}) {
   function haendelser(ev) {
     for (const e of ev || []) { if (e.kun && C.M && e.kun !== C.M.mig) continue;
       if (e.t === 'mission') mis.faerdig(e); else if (e.t === 'besked') besked(e.m, e.slem); else if (e.t === 'faa') faa(e.k, e.n); else if (e.t === 'daggry') { if (C.M && C.iSpil) daggry(e); } else if (e.t === 'doed') { vedSlut = e; slut(e); } else if (e.t === 'brev') besked('An old letter: ' + e.tekst); else if (e.t === 'sejr') slut({ sejr: 1 });
+      else if (e.t === 'undveg') { E.rul.querySelector('.undv')?.remove(); const u = doc.createElement('span'); u.className = 'undv'; u.textContent = 'Dodged'; u.addEventListener('animationend', () => u.remove()); E.rul.append(u); }
       else if (e.t === 'gnist') besked(D.TEKST?.gnist ? D.TEKST.gnist.replace('{}', e.tilbage ?? C.M?.S.gnister ?? 0) : `You wake by the fire. Sparks left: ${e.tilbage}`); }
   }
 
   // ---------- skærme ----------
   function tegnForside() { if (!C.iSpil) html(E.start, sta.forside()); }
   function vis(s) {
-    C.iSpil = s === 'spil'; hudT = 1; if (C.iSpil) { slutVist = false; vedSlut = null; hpFoer = null; sidst.delete(E.hjul); E.hjul.innerHTML = ''; } else { bygger.stop(); hold(false); }
+    C.iSpil = s === 'spil'; hudT = 1; if (C.iSpil) { slutVist = false; vedSlut = null; hpFoer = null; sidst.delete(E.hjul); E.hjul.innerHTML = ''; } else { bygger.stop(); laas.slip(); hold(false); }
     R.querySelectorAll('.gv-slut,.gv-dag').forEach(e => e.remove()); slutVist = false; luk(); touch.slipAlt(); E.hud.hidden = !C.iSpil; sidst.delete(E.hud); E.start.hidden = C.iSpil; E.start.classList.toggle('klar', !forsidebillede); E.trin.hidden = true; sidst.delete(E.start); tegnForside(); placer();
   }
   if (!C.ind.navn && opt.opt?.navn) C.ind.navn = opt.opt.navn;
@@ -219,7 +227,7 @@ export function lavUI(opt = {}) {
     // Stikket omsat til verdensretning: giv det direkte til M.bevaeg / M.trin
     retning(y = yaw) { touch.opdater(); const { x, y: ned, loeb } = touch.ind, f = -ned; if (tavle || introF) return { x: 0, z: 0, loeb: false, a: y }; const s = Math.sin(y), c = Math.cos(y); return { x: s * f - c * x, z: c * f + s * x, loeb, a: y }; },
     netstatus(n) { const foer = C.net.tilstand; C.net = { ...C.net, ...n, fejl: n.fejl || '' }; if (n.tilstand === 'alene') { C.net.kode = null; C.net.vaert = undefined; } if (n.tilstand === 'afbrudt' && foer !== 'afbrudt') besked(n.fejl || 'You lost the connection to your friend', 1); tegnTavle(); },
-    get byg() { return bygger.nu; }, get pause() { return !C.sammen && (tavle === 'pause' || tavle === 'valg' || tavle === 'hjaelp' || tavle === 'ven' || !!introF); }, get aaben() { return tavle; }, get indstillinger() { return { ...C.ind }; },
+    get byg() { return bygger.nu; }, get laas() { return laas.id; }, get pause() { return !C.sammen && (tavle === 'pause' || tavle === 'valg' || tavle === 'hjaelp' || tavle === 'ven' || !!introF); }, get aaben() { return tavle; }, get indstillinger() { return { ...C.ind }; },
     tilMenu() { vis('start'); }, menuOpdater(o) { if (o && 'gemt' in o) start.saetGemt?.(o.gemt); tegnForside(); if (!C.iSpil) tegnTavle(); },
     saetMeta(m) { C.meta = m; tegnForside(); tegnTavle(); },
     fjern() { touch.fjern(); ro.disconnect(); removeEventListener('pointerup', slipP); removeEventListener('pointercancel', slipP); R.remove(); },

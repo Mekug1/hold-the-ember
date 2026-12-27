@@ -47,6 +47,7 @@ const SKYD = [ // armbrøst og stjernekaster: foran brystet, slår tilbage
 const SLAG = { hug: [HUG, .64], side: [SIDE, .64], stik: [STIK, .58], bue: [BUE, .72], skyd: [SKYD, .7] };
 const NEDE = pose({ kx: 1.32, kz: .1, bx: -.12, hx: -.55, hy: .4, vx: -.35, vz: .5, vex: -1.5, ax: -2.3, az: -.1, aex: -.35 });
 const SPIL = pose({ bx: .06, hx: .15, hy: .2, vx: -.9, vz: .3, vex: -1.2, vey: -.7, ax: -.6, az: -.2, aex: -1.1, aey: .6 });
+const KUGLE = pose({ bx: .95, by: .35, bz: -.2, hx: .75, hy: -.2, vx: -1.35, vz: -.35, vex: -1.75, ax: -1.2, az: .3, aex: -1.9, wx: .9 });
 const TASTE = new Float32Array(N.length);
 function taster(T, t) { // glat gennem stillingerne
   if (t <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (t < T[i][0]) { const a = T[i - 1], b = T[i], u = gl(a[0], b[0], t); for (let j = 0; j < N.length; j++) TASTE[j] = bl(a[1][j], b[1][j], u); return TASTE; } return T[T.length - 1][1];
@@ -57,6 +58,7 @@ const nyFod = () => ({ x: 0, y: 0, z: 0, a: 0, sv: 0, s: 0, p0: 0, lx: 0, ly: 0,
 const stil = (F, i, st) => st.b * (i ? -1 : 1);
 const q1 = new THREE.Quaternion(), e1 = new THREE.Euler(), T3 = new THREE.Vector3();
 
+// d.rul > 0 starter en rulning på d.rulTid sekunder; den kører på sit eget ur. d.varsel: så lang tid holdes slaget tilbage, før det rammer.
 // d: { t, dt, vaaben, venstre, hug (springer op, når der slås), slag: 'hug'|'stik'|'bue', nede, ramt 0..1, sid, sten, spil, svaev, jord(x,z) }
 // Fart, retning og drejning måles på figurens egen plads, så den skal være sat først. Giver tilstanden tilbage: sat = 1 venstre, 2 højre fod sat i jorden nu.
 export function folkAnim(m, d) {
@@ -64,7 +66,7 @@ export function folkAnim(m, d) {
   if (d.sten) { for (const k in L) { L[k].rotation.set(0, 0, 0); L[k].position.copy(L[k].userData.hvil); } L.hoved.rotation.x = .35; L.armV.rotation.set(-.5, 0, -.12); L.armH.rotation.set(-.5, 0, .12); L.armV2.rotation.set(-.9, -.5, 0); L.armH2.rotation.set(-.9, .5, 0); m.userData.an = null; return null; }
   const jord = d.jord, hj = (x, z) => jord ? cl(jord(x, z), Y - .45 * sk, Y + .45 * sk) : Y;
   if (!st || hyp(X - st.x, Z - st.z) > 3) { // ny eller flyttet langt: stil den op fra bunden
-    const g = st; st = m.userData.an = { x: X, z: Z, a, vx: 0, vz: 0, ax: 0, dr: 0, p: 0, gaa: false, F: [nyFod(), nyFod()], P: g?.P || null, b: L.benV.userData.hvil.x, u: 9, n: 0, T: HUG, D: 1, hug: 0, kamp: 0, wV: 0, wN: 0, wS: 0, wG: 0, synk: 0, kx: .1, kz: 0, k2: .1, ux: 0, uz: 0, u2: 0, sat: 0 };
+    const g = st; st = m.userData.an = { x: X, z: Z, a, vx: 0, vz: 0, ax: 0, dr: 0, p: 0, gaa: false, F: [nyFod(), nyFod()], P: g?.P || null, b: L.benV.userData.hvil.x, u: 9, n: 0, T: HUG, D: 1, hug: 0, kamp: 0, wV: 0, wN: 0, wS: 0, wG: 0, synk: 0, ru: 9, hd: 0, fr: 1, rul: 0, V: 0, kx: .1, kz: 0, k2: .1, ux: 0, uz: 0, u2: 0, sat: 0 };
     st.F.forEach((f, i) => { const s = stil(f, i, st) * sk; f.x = X + K(a) * s; f.z = Z - S(a) * s; f.y = hj(f.x, f.z); f.a = a; }); L.benV.rotation.order = L.benH.rotation.order = 'ZXY';
   } else if (!dt) return st;
   st.sat = 0; const F = st.F, sa = S(a), ca = K(a), i0 = dt ? 1 / dt : 0;
@@ -72,23 +74,30 @@ export function folkAnim(m, d) {
   // fart, acceleration og drejning ud fra den virkelige plads
   { const vx = (X - st.x) * i0, vz = (Z - st.z) * i0, f0 = st.vx * sa + st.vz * ca, u = hen(22, dt); st.vx = bl(st.vx, vx, u); st.vz = bl(st.vz, vz, u); st.ax = bl(st.ax, cl((st.vx * sa + st.vz * ca - f0) * i0, -30, 30), hen(12, dt)); st.dr = bl(st.dr, cl(vink(a - st.a) * i0, -10, 10), hen(10, dt)); st.x = X; st.z = Z; st.a = a; }
   const fart = hyp(st.vx, st.vz), v = Math.min(9, fart / sk), g = gl(.15, 1.6, v), r = gl(2.6, 5, v), l = gl(5, 7.8, v), sl = GANG.skridt(v), be = GANG.staa(v), rx = fart > .05 ? st.vx / fart : sa, rz = fart > .05 ? st.vz / fart : ca;
+  // går man til siden eller baglæns, drejer hofte og fødder halvt med, mens brystet bliver mod målet
+  const frem1 = rx * sa + rz * ca, side1 = rx * ca - rz * sa; st.hd = bl(st.hd, g * Math.atan2(side1, Math.abs(frem1) + .15) * (frem1 < -.25 ? -.55 : .55), hen(9, dt)); st.fr = bl(st.fr, frem1, hen(9, dt));
+
+  // rulning: s er 0..1 gennem rulningen, wR hvor meget den styrer kroppen
+  const rT = d.rulTid || .6; if ((d.rul || 0) > st.rul + .15) { st.ru = 0; st.u = 9; } else st.ru += dt; st.rul = d.rul || 0;
+  const rs = Math.min(1, st.ru / rT), ruller = rs < 1, wR = ruller ? gl(0, .16, rs) * (1 - gl(.74, .98, rs)) : 0, luft = ruller && rs < .8;
 
   // ---------- fødder ----------
-  const foer = st.gaa; st.gaa = !d.svaev && v > (foer ? .22 : .4); st.kamp = Math.max(0, st.kamp - dt);
+  const foer = st.gaa; st.gaa = !d.svaev && !luft && v > (foer ? .22 : .4); st.kamp = Math.max(0, st.kamp - dt);
   if (st.gaa && !foer) { const bag = f => (f.x - X) * rx + (f.z - Z) * rz, i = F[0].sv ? 0 : F[1].sv ? 1 : bag(F[0]) < bag(F[1]) ? 0 : 1; st.p = mod1((F[i].sv ? be + F[i].s * (1 - be) : be + .001) - i * .5); } // det bageste ben tager første skridt
   const dp = st.gaa ? v / sl * dt : 0; st.p = mod1(st.p + dp);
   const slip = (f, ph) => { f.sv = 1; f.s = 0; f.p0 = ph; f.lx = f.x; f.ly = f.y; f.lz = f.z; f.la = f.a; f.lv = f.v; };
   F.forEach((f, i) => {
     const sd = i ? -1 : 1, ph = mod1(st.p + i * .5), kamp = st.kamp > 0 && !st.gaa ? 1 : 0, br = st.b * bl(1.08, .6, r) + kamp * .05, frem = kamp ? (i ? -.17 : .15) : i ? -.03 : .03;
     if (d.svaev) { f.sv = 0; f.x = X + (ca * sd * br + sa * -.1) * sk; f.z = Z + (-sa * sd * br + ca * -.1) * sk; f.y = Y - .1 * sk; f.a = a; f.v = bl(f.v, .7, hen(8, dt)); return; }
+    if (luft) { f.sv = 0; const fo = ((i ? -.2 : .22) + .05 * v * gl(.4, .8, rs)) * sk; f.x = X + ca * sd * br * sk + sa * fo; f.z = Z - sa * sd * br * sk + ca * fo; f.y = hj(f.x, f.z); f.a = a; f.v = 0; return; }
     const hx = X + (ca * sd * st.b) * sk, hz = Z - (sa * sd * st.b) * sk;
     if (!f.sv) {
       const af = hyp(f.x - hx, f.z - hz) / sk; if (st.gaa) { if (ph > be && ph < .9 || af > .74) slip(f, Math.min(ph > be ? ph : be, .8)); }
       else { const tx = X + (ca * sd * br + sa * frem) * sk, tz = Z + (-sa * sd * br + ca * frem) * sk, fejl = Math.max(hyp(f.x - tx, f.z - tz) / sk / .11, Math.abs(vink(f.a - a)) / .45), o = F[1 - i]; f.fejl = fejl; if (fejl > 1 && !o.sv && (i === 0 || fejl > (o.fejl || 0))) slip(f, 0); }
     }
     if (f.sv) {
-      f.s += st.gaa ? dp / (1 - f.p0) + (ph < be - .03 ? dt * 8 : 0) : dt / .26; const s = Math.min(1, f.s); let tx, tz, ta = a;
-      if (st.gaa) { const tr = Math.min((1 - s) * (1 - f.p0) * sl / Math.max(v, .4), .5), fo = be * sl * bl(.42, .3, r) * sk, a2 = a + st.dr * Math.min(tr, .2); tx = X + st.vx * tr + rx * fo + K(a2) * sd * br * sk; tz = Z + st.vz * tr + rz * fo - S(a2) * sd * br * sk; ta = a2; }
+      f.s += st.gaa ? dp / (1 - f.p0) + (ph < be - .03 ? dt * 8 : 0) : dt / .26; const s = Math.min(1, f.s); let tx, tz, ta = a + st.hd;
+      if (st.gaa) { const tr = Math.min((1 - s) * (1 - f.p0) * sl / Math.max(v, .4), .5), fo = be * sl * bl(.42, .3, r) * sk, a2 = a + st.dr * Math.min(tr, .2); tx = X + st.vx * tr + rx * fo + K(a2) * sd * br * sk; tz = Z + st.vz * tr + rz * fo - S(a2) * sd * br * sk; ta = a2 + st.hd; }
       else { tx = X + (ca * sd * br + sa * frem) * sk; tz = Z + (-sa * sd * br + ca * frem) * sk; }
       const e = bl(s, s * s * (3 - 2 * s), .75), ty = hj(tx, tz); f.x = bl(f.lx, tx, e); f.z = bl(f.lz, tz, e); f.a = f.la + vink(ta + sd * .12 * (1 - r) - f.la) * e;
       const op = S(PI * Math.pow(s, .8)); f.y = bl(f.ly, ty, e) + op * (st.gaa ? GANG.loeft(v) : .05) * sk; f.v = bl(f.lv, st.gaa ? -.28 * (1 - r) * g : 0, gl(0, .9, s)) + op * .55 * r;
@@ -99,44 +108,50 @@ export function folkAnim(m, d) {
   // ---------- gang og ro ----------
   const c = K(TO * st.p), cs = K(TO * (st.p - be / 2)), c2 = K(2 * TO * (st.p - be / 2)), t = d.t, ro = 1 - g, D = cl(-st.dr * v * .03, -.2, .2), ac = cl(st.ax * .011, -.16, .2);
   P.fill(0); const w = g * (1 - r);
-  P[C.kx] = .03 * g + .06 * r + .07 * l + ac * .6; P[C.ky] = -c * (.1 * g + .05 * r); P[C.kz] = cs * .045 * g + D * .7; P[C.py] = -.018 - .012 * g - .012 * r - .01 * l + c2 * (.022 * w - .032 * r) + S(t * 1.7) * .004 * ro; P[C.pz] = 0;
-  P[C.bx] = .02 + .05 * r + .06 * l + ac * .5 + S(t * 1.7) * .014 * ro; P[C.by] = c * (.18 * g + .14 * r) - cl(st.dr * .02, -.12, .12); P[C.bz] = -cs * .06 * g + D * .3 + S(t * .55) * .012 * ro;
+  P[C.kx] = (.03 * g + .06 * r + .07 * l) * st.fr + ac * .6; P[C.ky] = st.hd - c * (.1 * g + .05 * r) * st.fr; P[C.kz] = cs * .045 * g + D * .7; P[C.py] = -.018 - .012 * g - .012 * r - .01 * l + c2 * (.022 * w - .032 * r) + S(t * 1.7) * .004 * ro; P[C.pz] = 0;
+  P[C.bx] = .02 + (.05 * r + .06 * l) * st.fr + ac * .5 + S(t * 1.7) * .014 * ro; P[C.by] = -st.hd * .9 + c * (.18 * g + .14 * r) * st.fr - cl(st.dr * .02, -.12, .12); P[C.bz] = -cs * .06 * g + D * .3 + S(t * .55) * .012 * ro;
   P[C.hx] = -(P[C.kx] + P[C.bx]) * .75 + c2 * .02 * r + S(t * .37) * .04 * ro; P[C.hy] = -(P[C.ky] + P[C.by]) * .9 + cl(st.dr * .07, -.45, .45) + ro * (S(t * .4) * .2 + S(t * .23 + 1) * .16); P[C.hz] = -(P[C.kz] + P[C.bz]) * .7;
-  const am = .3 * g + .22 * r + .24 * l, al = .16 + .12 * g + .75 * r + .22 * l, arm = (j, f, vb) => { const q = f * (vb ? .7 : 1); P[j] = q * am - .03 * r + .04 - ac * .4; P[j + 2] = (j === VARM ? 1 : -1) * (.1 + .04 * r) + S(t * 1.7 + j) * .008 * ro; P[j + 3] = -(vb ? .45 + .45 * r : al) + q * (.12 * g + .2 * r); }; // armen modsat benet, albuen følger efter
+  const am = .3 * g + .22 * r + .24 * l, al = .16 + .12 * g + .75 * r + .22 * l, arm = (j, f, vb) => { const q = f * (vb ? .7 : 1) * st.fr; P[j] = q * am - .03 * r + .04 - ac * .4; P[j + 2] = (j === VARM ? 1 : -1) * (.1 + .04 * r) + S(t * 1.7 + j) * .008 * ro; P[j + 3] = -(vb ? .45 + .45 * r : al) + q * (.12 * g + .2 * r); }; // armen modsat benet, albuen følger efter
   arm(VARM, K(TO * (st.p - .03)), 0); arm(HARM, -K(TO * (st.p - .03)), d.vaaben); P[C.wx] = d.vaaben ? .12 : 0;
 
   // ---------- lag ovenpå ----------
   st.wV = bl(st.wV, d.venstre ? 1 : 0, hen(9, dt)); if (st.wV > .001) { const q = [-.85 + c * .06 * g, 0, .16, -.75 + c2 * .06 * r, 0, 0]; for (let i = 0; i < 6; i++) P[VARM + i] = bl(P[VARM + i], q[i], st.wV); }
   st.wS = bl(st.wS, d.spil ? 1 : 0, hen(5, dt)); if (st.wS > .001) { lagPaa(st.wS, SPIL, C.bx); P[C.aex] += S(t * 9) * .15 * st.wS; }
   if (d.hug > st.hug + .15) { // nyt slag: skift mellem de to hug, så gentagne slag ikke ligner hinanden
-    const [T, D] = SLAG[d.slag === 'bue' ? /bue/.test(m.hHk || 'bue') ? 'bue' : 'skyd' : d.slag === 'stik' ? 'stik' : d.venstre || st.n++ % 2 ? 'side' : 'hug']; st.T = T; st.D = D; st.u = 0; st.kamp = 1.6;
+    const [T, D] = SLAG[d.slag === 'bue' ? /bue/.test(m.hHk || 'bue') ? 'bue' : 'skyd' : d.slag === 'stik' ? 'stik' : d.venstre || st.n++ % 2 ? 'side' : 'hug']; st.T = T; st.V = d.varsel ? Math.max(0, d.varsel - .17) : 0; st.D = D + st.V; st.u = 0; st.kamp = 1.6;
   } st.hug = d.hug || 0;
-  if (st.u < st.D) { st.u += dt; const q = taster(st.T, st.u), ud = 1 - gl(st.D * .5, st.D, st.u), li = ud * (1 - .55 * g); lagPaa(li, q, 0, C.bx); lagPaa(ud, q, C.bx, VARM); lagPaa(ud * (1 - st.wV), q, VARM, HARM); lagPaa(ud, q, HARM); }
+  if (st.u < st.D) { st.u += dt; const u = st.V ? st.u < st.V + .08 ? .08 * Math.min(1, st.u / (st.V * .6)) : st.u - st.V : st.u, q = taster(st.T, u), D0 = st.D - st.V, ud = 1 - gl(D0 * .5, D0, u), li = ud * (1 - .55 * g); lagPaa(li, q, 0, C.bx); lagPaa(ud, q, C.bx, VARM); lagPaa(ud * (1 - st.wV), q, VARM, HARM); lagPaa(ud, q, HARM); }
   else if (st.kamp > 0 && !st.gaa) P[C.py] -= .03 * Math.min(1, st.kamp * 2); // står klar lidt endnu
   if (d.ramt > 0) { const q = d.ramt * d.ramt; P[C.bx] -= .3 * q; P[C.bz] += .16 * q; P[C.hx] += .3 * q; P[C.py] -= .05 * q; P[C.pz] -= .06 * q; P[C.vz] += .3 * q; P[C.az] -= .2 * q; }
   st.wN = cl(st.wN + (d.nede ? dt / .75 : -dt / .6), 0, 1); const nP = gl(0, .8, st.wN), nR = gl(.2, 1, st.wN); if (st.wN > 0) { lagPaa(nR, NEDE); P[C.ax] += S(t * 1.5) * .16 * nR; P[C.hx] += S(t * 1.5) * .06 * nR; P[C.py] = bl(P[C.py], -.68, nP); }
   st.wG = bl(st.wG, d.sid ? 1 : 0, hen(6, dt)); if (st.wG > .001) P[C.py] = bl(P[C.py], -.42, st.wG);
-  if (!st.P) st.P = P.slice(); else { const u = hen(st.u < .3 ? 46 : 26, dt); for (let i = 0; i < N.length; i++) st.P[i] += (P[i] - st.P[i]) * u; } const p = st.P;
+  if (wR > 0) lagPaa(wR, KUGLE, C.bx);
+  if (!st.P) st.P = P.slice(); else { const u = hen(ruller ? 60 : st.u < .3 + st.V ? 46 : 26, dt); for (let i = 0; i < N.length; i++) st.P[i] += (P[i] - st.P[i]) * u; } const p = st.P;
 
   // hoften ned, så begge fødder kan nå jorden, også på en skråning
-  let hoej = .92 + p[C.py]; const hv = L.krop.userData.hvil, fri = 1 - nP; let krav = 0;
+  let hoej = .92 + p[C.py]; const hv = L.krop.userData.hvil, fri = (1 - nP) * (1 - wR); let krav = 0;
   if (fri > 0 && !d.svaev) for (const f of F) if (!f.sv) { const vx = f.v > 0 ? TAA * (1 - K(f.v)) + ANKEL * S(f.v) : 0, dx = f.x + S(f.a) * vx * sk - X, dz = f.z + K(f.a) * vx * sk - Z, lx = (dx * ca - dz * sa) / sk - (f === F[0] ? st.b : -st.b), lz = (dx * sa + dz * ca) / sk - p[C.pz], h = (f.y - Y) / sk + ANKEL * K(f.v) + TAA * Math.max(0, S(f.v)), rk = Math.sqrt(Math.max(.05, .6 - lx * lx - lz * lz)); krav = Math.max(krav, hoej - .04 - h - rk); }
   st.synk = bl(st.synk, Math.min(.3, krav), hen(krav > st.synk ? 40 : 14, dt)); hoej -= st.synk * fri;
-  L.krop.position.set(hv.x + cs * .022 * g * (1 - r * .5) * fri, hoej, hv.z + p[C.pz]); L.krop.rotation.set(p[C.kx], p[C.ky], p[C.kz]); L.bryst.rotation.set(p[C.bx], p[C.by], p[C.bz]); L.hoved.rotation.set(p[C.hx], p[C.hy], p[C.hz]);
+  L.krop.position.set(hv.x + cs * .022 * g * (1 - r * .5) * fri, hoej, hv.z + p[C.pz]); let ex = p[C.kx], ey = p[C.ky], ez = p[C.kz];
+  if (ruller) { // hele kroppen går rundt om et punkt i maven, skråt over højre skulder
+    const om = gl(.02, .9, rs) * .55 + cl((rs - .04) / .8, 0, 1) * .45, sk2 = S(PI * cl(rs / .9, 0, 1)), lav = gl(0, .24, rs) * (1 - gl(.66, .97, rs)); ex += TO * om; ey += .45 * sk2; ez -= .35 * sk2;
+    T3.set(0, .2, .16 * wR).applyEuler(e1.set(ex, ey, ez)); L.krop.position.set(-T3.x, bl(hoej + .2, .5, lav) - T3.y, .16 * wR - T3.z);
+  } L.krop.rotation.set(ex, ey, ez); L.bryst.rotation.set(p[C.bx], p[C.by], p[C.bz]); L.hoved.rotation.set(p[C.hx], p[C.hy], p[C.hz]);
   L.armV.rotation.set(p[C.vx], p[C.vy], p[C.vz]); L.armV2.rotation.set(p[C.vex], p[C.vey], p[C.vez]); L.armH.rotation.set(p[C.ax], p[C.ay], p[C.az]); L.armH2.rotation.set(p[C.aex], p[C.aey], p[C.aez]);
   if (m.hH) m.hH.rotation.set(p[C.wx], 0, /oekse\d/.test(m.hHk) ? PI + p[C.wz] : 0); // æggen vender den vej, der hugges
 
   // ---------- benene findes ud fra fødderne ----------
-  q1.setFromEuler(e1.set(p[C.kx], p[C.ky], p[C.kz])).invert();
+  q1.setFromEuler(e1.set(ex, ey, ez)).invert();
   for (let i = 0; i < 2; i++) {
     const f = F[i], n = i ? 'H' : 'V', B = L['ben' + n], B2 = L['ben' + n + '2'], Fo = L['fod' + n], h = B.userData.hvil, sv = S(f.v), cv = K(f.v), fz = f.v > 0 ? TAA * (1 - cv) + ANKEL * sv : HAEL * (cv - 1) + ANKEL * sv, fy = ANKEL * cv + (f.v > 0 ? TAA : -HAEL) * sv;
     const dx = f.x - X + S(f.a) * fz * sk, dz = f.z - Z + K(f.a) * fz * sk; T3.set((dx * ca - dz * sa) / sk, (f.y - Y) / sk + fy, (dx * sa + dz * ca) / sk).sub(L.krop.position).applyQuaternion(q1).sub(h);
-    const le = cl(T3.length(), .2, .776), ho = hyp(T3.x, T3.y); let ga = Math.atan2(T3.x, -T3.y), al = Math.atan2(-T3.z, ho) - Math.acos(cl((LAAR * LAAR + le * le - SKINNE * SKINNE) / (2 * LAAR * le), -1, 1)), kn = PI - Math.acos(cl((LAAR * LAAR + SKINNE * SKINNE - le * le) / (2 * LAAR * SKINNE), -1, 1)), fv = f.v - (p[C.kx] + al + kn), fr = cl(vink(f.a - a), -.7, .7);
+    const le = cl(T3.length(), .2, .776), ho = hyp(T3.x, T3.y); let ga = Math.atan2(T3.x, -T3.y), al = Math.atan2(-T3.z, ho) - Math.acos(cl((LAAR * LAAR + le * le - SKINNE * SKINNE) / (2 * LAAR * le), -1, 1)), kn = PI - Math.acos(cl((LAAR * LAAR + SKINNE * SKINNE - le * le) / (2 * LAAR * SKINNE), -1, 1)), fv = f.v - (vink(ex) + al + kn), fr = cl(vink(f.a - a - p[C.ky]), -.7, .7);
     if (nP > 0) { ga = bl(ga, i ? -.12 : .1, nP); al = bl(al, i ? -.35 : .08, nP); kn = bl(kn, i ? .8 : .1, nP); fv = bl(fv, .7, nP); fr *= 1 - nP; } if (st.wG > .001) { al = bl(al, -1.45, st.wG); kn = bl(kn, 1.35, st.wG); fv = bl(fv, .1, st.wG); }
+    if (wR > 0) { ga = bl(ga, i ? -.12 : .1, wR); al = bl(al, i ? -1.75 : -2.1, wR); kn = bl(kn, i ? 1.9 : 2.25, wR); fv = bl(fv, .35, wR); }
     B.rotation.set(al, 0, cl(ga, -.6, .6)); B2.rotation.set(kn, 0, 0); Fo.rotation.set(cl(fv, -1.1, 1.1), fr, 0);
   }
 
   // ---------- kappen svinger efter ----------
-  if (L.kappe) { const fv = st.vx * sa + st.vz * ca, mx = cl(.04 + fv * .05 + ac * .9 - c2 * .05 * r, -.02, .75) * (1 - .8 * nR) + S(t * 2.1) * .025, mz = cl(st.dr * .07 - (st.vx * ca - st.vz * sa) * .05, -.4, .4), n = Math.ceil(dt / .02), h = dt / Math.max(1, n); for (let i = 0; i < n; i++) { st.ux += ((mx - st.kx) * 70 - st.ux * 9) * h; st.kx += st.ux * h; st.uz += ((mz - st.kz) * 55 - st.uz * 8) * h; st.kz += st.uz * h; st.u2 += ((st.kx * .55 - st.k2) * 60 - st.u2 * 6) * h; st.k2 += st.u2 * h; } L.kappe.rotation.set(Math.max(-.03, st.kx), 0, st.kz); L.kappe2.rotation.set(cl(st.k2, -.05, .7), 0, st.kz * .5); }
+  if (L.kappe) { const fv = st.vx * sa + st.vz * ca, mx = cl(.04 + fv * .05 + ac * .9 - c2 * .05 * r, -.02, .75) * (1 - .8 * nR) * (1 - .9 * wR) + S(t * 2.1) * .025, mz = cl(st.dr * .07 - (st.vx * ca - st.vz * sa) * .05, -.4, .4), n = Math.ceil(dt / .02), h = dt / Math.max(1, n); for (let i = 0; i < n; i++) { st.ux += ((mx - st.kx) * 70 - st.ux * 9) * h; st.kx += st.ux * h; st.uz += ((mz - st.kz) * 55 - st.uz * 8) * h; st.kz += st.uz * h; st.u2 += ((st.kx * .55 - st.k2) * 60 - st.u2 * 6) * h; st.k2 += st.u2 * h; } L.kappe.rotation.set(Math.max(-.03, st.kx), 0, st.kz); L.kappe2.rotation.set(cl(st.k2, -.05, .7), 0, st.kz * .5); }
   return st;
 }

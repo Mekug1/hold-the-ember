@@ -5,7 +5,10 @@
 export const TID = { dag: 150, nat: 90 };
 export const MAAL = 60; // hak på Vinterhjulet, før Solhvervsnatten begynder
 export const HJUL = { prNat: 1, sagnPrNat: 1, lytterMod: 20 }; // ét sagn pr. nat for hele holdet. Alle, der sidder ved bålet og lytter, får 20 ekstra helbred til næste daggry
-export const SPILLER = { hp: 100, gaa: 5, loeb: 7.8, udholdTab: 15, udholdVind: 12, sultPrMin: 11, armLaengde: 2.6, gnister: 3, lygteTabPrSek: .95 };
+export const SPILLER = { hp: 100, gaa: 5, loeb: 7.8, udholdTab: 15, udholdVind: 12, sultPrMin: 11, armLaengde: 2.6, gnister: 3, lygteTabPrSek: .95,
+  rul: { tid: .62, laengde: 4.4, fri: [.03, .4], ud: 20, pause: .2 } }; // rul: varighed, meter, usårlig fra-til, udholdenhed, pause før næste
+// varsel: fra et angreb begynder, til det rammer. DYR[k].varsel går forud, så store dyr er lettere at læse.
+export const KAMP = { varsel: .45 };
 
 // Hvert sted i koden, der spørger "hvor mange spillere", skal bruge disse faktorer.
 export const HOLD = {
@@ -124,12 +127,12 @@ export const DYR = {
   ged: { n: 'Wild goat', hp: 35, v: 5.8, ai: 'flugt', faar: { raakoed: 2, skind: 1 }, ven: { mad: 'havre', gange: 2, ro: 6, nytte: 'baerer', plads: 25, giver: { maelk: 1 }, d: 'Carries 25 items and gives milk every morning.' } },
   ulv: { n: 'Wolf', hp: 45, v: 6.3, dmg: 10, cd: 1.3, syn: 17, ai: 'jag', flygt: .3, faar: { raakoed: [1, 2], skind: 1 }, ven: { mad: 'koed', gange: 2, ro: 8, nytte: 'kaemper', kaemp: 9, d: 'Fights at your side.' } },
   graaben: { n: 'Old Graypelt', hp: 110, v: 6.7, dmg: 16, cd: 1.2, syn: 20, ai: 'jag', flygt: .15, faar: { raakoed: 3, skind: 3 }, ven: { mad: 'koed', gange: 4, ro: 9, nytte: 'kaemper', kaemp: 18, d: 'An old pack leader. Other wolves leave you alone.' } },
-  vildsvin: { n: 'Wild boar', hp: 80, v: 5.9, dmg: 18, cd: 1.7, syn: 10, ai: 'jag', faar: { raakoed: 4, skind: 2 }, ven: { mad: 'graeskar', gange: 3, ro: 7, nytte: 'graver', giver: { svamp: 2, roefroe: 1 }, d: 'Digs up mushrooms and seeds every morning.' } },
+  vildsvin: { n: 'Wild boar', hp: 80, v: 5.9, dmg: 18, cd: 1.7, varsel: .6, syn: 10, ai: 'jag', faar: { raakoed: 4, skind: 2 }, ven: { mad: 'graeskar', gange: 3, ro: 7, nytte: 'graver', giver: { svamp: 2, roefroe: 1 }, d: 'Digs up mushrooms and seeds every morning.' } },
   los: { n: 'Lynx', hp: 70, v: 7.2, dmg: 22, cd: 1.6, syn: 22, ai: 'snig', faar: { raakoed: 2, skind: 3 }, ven: { mad: 'raafisk', gange: 3, ro: 10, nytte: 'jaeger', giver: { raakoed: 2 }, d: 'Leaves its catch by the fire every morning.' }, d: 'Creeps closer only when your back is turned. Look at it and it freezes.' },
   hugorm: { n: 'Adder', hp: 30, v: 3.5, dmg: 9, gift: 5, cd: 1.5, syn: 5, ai: 'vagtsom', faar: { raakoed: 1, svamp: [0, 1] }, d: 'Hisses for two seconds before it bites. Back away.' },
-  moskus: { n: 'Musk ox', hp: 380, v: 4.6, dmg: 34, cd: 2, syn: 9, ai: 'fredelig', faar: { raakoed: 8, skind: 7 }, ven: { mad: 'havre', gange: 5, ro: 8, nytte: 'varme', r: 8, d: 'Keeps you warm while you walk beside it.' }, d: 'Leaves you alone until you strike it.' },
+  moskus: { n: 'Musk ox', hp: 380, v: 4.6, dmg: 34, cd: 2, varsel: .75, syn: 9, ai: 'fredelig', faar: { raakoed: 8, skind: 7 }, ven: { mad: 'havre', gange: 5, ro: 8, nytte: 'varme', r: 8, d: 'Keeps you warm while you walk beside it.' }, d: 'Leaves you alone until you strike it.' },
   roever: { n: 'Ember Raider', hp: 55, v: 4.6, dmg: 8, cd: 1.4, syn: 9, ai: 'roever', faar: { klaede: [0, 2], skrot: [0, 2] } }, skytte: { n: 'Raider Archer', hp: 40, v: 4.3, dmg: 8, cd: 2.6, syn: 18, ai: 'roever', fjern: 15, faar: { pile: [1, 4], klaede: [0, 1] } },
-  hoevding: { n: 'Raider Captain', hp: 220, v: 4.4, dmg: 20, cd: 1.8, syn: 14, ai: 'roever', faar: { sodsten: 1, skrot: 5, smykke: 1 } },
+  hoevding: { n: 'Raider Captain', hp: 220, v: 4.4, dmg: 20, cd: 1.8, varsel: .65, syn: 14, ai: 'roever', faar: { sodsten: 1, skrot: 5, smykke: 1 } },
   doed: { n: 'Marching Dead', skygge: 1, v: 2.4, dmg: 25, cd: 2, ai: 'march', d: 'Walks straight ahead and touches only those in its way.' },
   helhest: { n: 'Hollow Mare', skygge: 1, v: 4.8, dmg: 26, cd: 1.5, ai: 'helhest' }, natravn: { n: 'Gloamwing', skygge: 1, v: 9, dmg: 0, cd: 1, ai: 'natravn' },
   lindorm: { n: 'Ashwyrm', skygge: 1, v: 12, dmg: 45, cd: 1, ai: 'lindorm' }, noekken: { n: 'Drowned Fiddler', skygge: 1, v: 0, dmg: 14, cd: 1, ai: 'noekken' }, gravso: { n: 'Barrow Sow', skygge: 1, v: 3.4, dmg: 40, cd: 1.4, ai: 'gravso' },
@@ -358,7 +361,7 @@ export const TEKST = {
     sif: ['I dreamed the whole song, except for the ending.', 'The bird isn’t evil. It just can’t bear for anything to shine.', 'When there are four of us, we can sing the sun up.'] },
   maren: ['Come closer, I don’t bite. The forest does.', 'If you can’t pay, I have chalk.', 'You owe me, and I have a good memory.'],
   breve: ['Day unknown. The Mare doesn’t follow me, it follows my steps. I walked in a circle, and so did it.', 'Put the lamp far out. Let the bird have it. Better that than the fire.', 'We paid at the Toll Stone. They took the meat and let us sleep.', 'You can read when the Sow is near. You can live when it is far away. Work out the rest yourself.', 'I struck my shield three times, and the music cracked like ice.', 'The ash is still warm. Don’t run. Whatever you do, don’t run.', 'Lightning struck by the big stone. It left something behind that hums.', 'The four sang the sun up every year. This year they only reached the second verse.'],
-  raad: ['Rain washes your footprints away. Snow keeps them.', 'A lit lantern shows the way. For the Hollow Mare, too.', 'Tales of new things shorten the winter. Try something new every day.', 'Stop a fleeing raider, and the fire gets its embers back.', 'Look at the lynx, and it won’t dare to pounce.', 'Eat together by the fire, and food fills you more.'],
+  raad: ['Roll through an attack to avoid it. Big animals take longer to strike.', 'Rain washes your footprints away. Snow keeps them.', 'A lit lantern shows the way. For the Hollow Mare, too.', 'Tales of new things shorten the winter. Try something new every day.', 'Stop a fleeing raider, and the fire gets its embers back.', 'Look at the lynx, and it won’t dare to pounce.', 'Eat together by the fire, and food fills you more.'],
 };
 
 // Rækkefølge for udbygning. Etape 1 skal være sjov alene, før resten kommer på.
