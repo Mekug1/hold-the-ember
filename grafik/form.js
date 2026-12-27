@@ -86,7 +86,7 @@ Form.art = 'byg'; const _f = new THREE.Color(), _g = new THREE.Color();
 // ---------- fælles værdier for hele verden ----------
 export const TID = { value: 0 }, VINDSTYRKE = { value: .5 }, GLOED = { value: 1 }, SNE = { value: 0 }, VAAD = { value: 0 };
 export const KANT = { value: new THREE.Color(.1, .12, .2) }; // kantlys (fresnel), så figurer kan skelnes i mørket
-export const HUL = { value: 0 }; // afstand fra kamera til spiller: det, der står i vejen, tyndes ud
+export const HUL = { value: 0 }; // løv nærmere kameraet end så mange meter tyndes ud, så man ikke får blade i øjnene
 // Tåge med dybde: tynder ud opad, driver i skyer, og lyser op omkring sol, måne, bål og lygte.
 export const TAAGE = { uTid: TID, uTaet: { value: .01 }, uSolR: { value: new V(0, 1, 0) }, uSolT: { value: new THREE.Color() }, uL1: { value: new V(0, 2, 0) }, uL1F: { value: new THREE.Color() }, uL2: { value: new V() }, uL2F: { value: new THREE.Color() } };
 export const STOEJ = `float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -123,7 +123,7 @@ export function flik(mat, { kant, hul, blad, sten, detalje = .85 } = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying float vGlow,vTop;varying vec2 vUvm;flat varying float vLag;varying vec3 vTon;uniform float uGloed,uSne,uHul,uVaad;uniform vec3 uKant;uniform mediump sampler2DArray uFlade,uRelief,uLoev,uTing,uTingR;vec3 rel;float erBlad;${BLADA}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float tynd=1.;${hul ? 'if(vViewPosition.z<uHul){float hr=length(vViewPosition.xy-vec2(0.,.35))/max(1.2,vViewPosition.z);bool lv=vLag>99.5&&vLag<199.5;tynd=smoothstep(lv?.4:.2,lv?.7:.4,hr);if(tynd<.03)discard;}' : ''}
+      float tynd=1.;${hul ? 'if(vLag>99.5&&vLag<199.5&&vViewPosition.z<uHul){tynd=smoothstep(uHul*.45,uHul,vViewPosition.z);if(tynd<.03)discard;}' : ''}
       rel=vec3(.5,.5,.8);erBlad=0.;diffuseColor.rgb*=vTon;${sten ? 'diffuseColor.rgb=vec3(.27,.26,.29)*texture(uFlade,vec3(vUvm*.6,3.)).rgb*4.;rel=texture(uRelief,vec3(vUvm*.6,3.)).rgb;if(false){}else' : ''}
       ${blad ? `if(vLag>99.5&&vLag<199.5){float al=bladA();if(vLag>103.5&&vLag<109.5&&vLag!=106.)al*=smoothstep(.06,.42,1.-vUvm.y);al=(al-.42)/max(fwidth(al),.0001)+.5;if(al<.02)discard;diffuseColor.a=min(al,1.);erBlad=1.;diffuseColor.rgb*=texture(uLoev,vec3(clamp(vUvm,.004,.996),vLag-100.)).rgb;rel.z=.62;}else` : ''}
       if(vLag>199.5){diffuseColor.rgb*=texture(uTing,vec3(vUvm,vLag-200.)).rgb;rel=texture(uTingR,vec3(vUvm,vLag-200.)).rgb;}

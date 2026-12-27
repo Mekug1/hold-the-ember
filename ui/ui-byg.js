@@ -1,7 +1,7 @@
 // Byggeri: hvor den næste bygning havner. Gitter, greb i hegn og kollision afgøres af motoren i M.byggeplads(), så værten og visningen altid er enige.
-// Når et hegn er sat, hopper det næste til den frie ende, og Turn svinger det rundt om enden. En række bygges altså ved at trykke Place flere gange.
-const SIGTE = 3.2, RAEKKE = 7.6, HALV = Math.PI / 2, SLIP = .6; // m foran kameraet, m hvor langt væk man kan bygge, kvart omgang, rad før et eget kig slipper rækken
-const HEGN = ['mur', 'port']; // fylder samme plads i en række. Efter en port hopper visningen ikke videre, for man skal sjældent bruge to.
+// Man bygger dér, hvor man kigger på jorden. Et hegn griber fat i den nærmeste frie ende. Når det er sat, drejer blikket hen til den næste plads, så en række bygges ved at trykke Place flere gange.
+const OEJE = 1.62, NAER = 2, FJERN = 6, RAEKKE = 7.6, HALV = Math.PI / 2; // øjenhøjde, nærmeste og fjerneste sigte og hvor langt væk man kan bygge (m), kvart omgang
+const HEGN = ['mur', 'port']; // fylder samme plads i en række. Efter en port flytter blikket sig ikke, for man skal sjældent bruge to.
 const diff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 export function lavByg({ D, lyd }) {
@@ -19,30 +19,39 @@ export function lavByg({ D, lyd }) {
     return null;
   }
 
+  // Den plads for enden af et hegn, der ligger nærmest det, man kigger på. tvang: kun den retning, Turn har valgt.
+  function magnet(M, x, z, r, tvang) {
+    let v = null, vd = r; const l = laengde(M) / 2;
+    for (const s of M.S.bygget) if (HEGN.includes(s.k) && Math.hypot(s.x - x, s.z - z) < 7) for (const e of [s.a, s.a + Math.PI]) {
+      const ende = { x: s.x + Math.cos(e) * l, z: s.z - Math.sin(e) * l };
+      for (const sving of [0, 1, -1]) { const n = naeste(M, ende, e + sving * HALV); if (tvang !== null && Math.abs(Math.sin(n.a - tvang)) > .1) continue; let d = Math.hypot(n.x - x, n.z - z); if (Math.hypot(n.x - b.x, n.z - b.z) < .1) d -= .3; if (d < vd && (n.p = M.byggeplads(b.k, n.x, n.z, n.a)).ok && Math.hypot(n.p.x - n.x, n.p.z - n.z) < .4) { v = n; vd = d; } } // den, der allerede er valgt, holder lidt fast
+    }
+    return v;
+  }
+
   return {
     get nu() { return b; },
-    start(k) { b = { k, a: 0, x: 0, z: 0, ok: false, grund: '', drej: 0, yaw: 0, kaede: null, vent: null, kigget: false }; },
+    start(k) { b = { k, a: 0, x: 0, z: 0, ok: false, grund: '', drej: 0, tvang: null, sidstA: null, r: null, hen: null, vis: false, vent: null }; },
     stop() { b = null; },
-    drej() {
-      if (!b) return; if (b.kaede) { const c = b.kaede; c.sving = c.sving === 0 ? 1 : c.sving === 1 ? -1 : 0; c.r = c.fra + c.sving * HALV; b.mod = true; } else b.drej += HEGN.includes(b.k) ? HALV : HALV / 2;
-    },
-    kiggede() { if (b) { b.kigget = true; b.mod = false; } },
-    // Så meget skal kameraet dreje for at vise den næste plads (rad). 0, når spilleren selv styrer.
-    sigt(P) { if (!b?.kaede || !b.mod) return 0; const v = diff(Math.atan2(b.x - P.x, b.z - P.z), b.yaw); if (Math.abs(v) < .04) b.mod = false; return v; },
-    opdater(M, yaw) {
-      const P = M.S.p, k = b.k; if (P.nede || P.ude || P.zone === 'dyb') return this.stop(); b.yaw = yaw;
+    drej() { if (!b) return; if (HEGN.includes(b.k)) { b.tvang = b.a + HALV; b.vis = true; } else b.drej += HALV / 2; },
+    kiggede() { if (b) b.hen = null; },
+    // Så meget skal blikket flyttes for at vise den næste plads i et hegn (rad), eller null når spilleren selv styrer
+    sigt(P) { if (!b?.hen) return null; const dx = b.hen.x - P.x, dz = b.hen.z - P.z, a = diff(Math.atan2(dx, dz), b.yaw), p = Math.atan2(OEJE, Math.max(2, Math.hypot(dx, dz))) - b.pitch; if (Math.abs(a) < .04 && Math.abs(p) < .04) b.hen = null; return { a, p }; },
+    opdater(M, yaw, pitch) {
+      const P = M.S.p, k = b.k, hegn = HEGN.includes(k); if (P.nede || P.ude || P.zone === 'dyb') return this.stop(); b.yaw = yaw; b.pitch = pitch;
       if (b.vent) { // værten har sat den, når den står i S.bygget
         const s = M.S.bygget.find(q => q.k === k && Math.hypot(q.x - b.vent.x, q.z - b.vent.z) < .3);
-        if (s) { const foer = b.vent.kaede; b.vent = null; if (!antal(M, k)) return this.stop(); b.kaede = k === 'mur' ? kaed(M, s, foer) : null; b.kigget = false; b.mod = !!b.kaede; } else if (performance.now() > b.vent.til) b.vent = null;
+        if (s) { const r = b.vent.r; b.vent = null; if (!antal(M, k)) return this.stop(); if (hegn) { b.sidstA = s.a; b.tvang = null; } if (k === 'mur') { const n = kaed(M, s, r === null ? null : { r }); b.hen = n && naeste(M, n.ende, n.r); } } else if (performance.now() > b.vent.til) b.vent = null;
       }
       if (!antal(M, k) && !b.vent) return this.stop();
-      let sx = P.x + Math.sin(yaw) * SIGTE, sz = P.z + Math.cos(yaw) * SIGTE, a = yaw + b.drej;
-      if (b.kaede) { const n = naeste(M, b.kaede.ende, b.kaede.r), d = Math.hypot(n.x - P.x, n.z - P.z); if (d > 14 || b.kigget && d > 2 && Math.abs(diff(Math.atan2(n.x - P.x, n.z - P.z), yaw)) > SLIP) b.kaede = null; else { sx = n.x; sz = n.z; a = n.a; } }
-      const p = M.byggeplads(k, sx, sz, a); b.x = p.x; b.z = p.z; b.a = p.a; b.ok = p.ok; b.bytter = !!p.bytter; b.grund = p.grund || '';
+      const d = pitch > .05 ? Math.max(NAER, Math.min(FJERN, OEJE / Math.tan(pitch))) : FJERN, x = P.x + Math.sin(yaw) * d, z = P.z + Math.cos(yaw) * d;
+      const a = hegn ? b.tvang ?? b.sidstA ?? yaw : yaw + b.drej; let p = M.byggeplads(k, x, z, a), m = null;
+      if (hegn && !p.bytter) { m = magnet(M, x, z, b.tvang === null ? 1.7 : 3.4, b.tvang) || !p.ok && magnet(M, x, z, 2.6, b.tvang) || null; if (m) p = m.p; }
+      b.r = m ? m.a : null; b.x = p.x; b.z = p.z; b.a = p.a; b.ok = p.ok; b.bytter = !!p.bytter; b.grund = p.grund || ''; if (b.vis) { b.vis = false; b.hen = { x: p.x, z: p.z }; }
       if (Math.hypot(p.x - P.x, p.z - P.z) > RAEKKE) { b.ok = false; b.grund = 'Walk closer'; }
     },
     // Giver det, der skal sendes til motoren, eller null når pladsen ikke er fri.
-    saet() { if (!b || b.vent) return null; if (!b.ok) { lyd('fejl'); return null; } b.vent = { x: b.x, z: b.z, kaede: b.kaede, til: performance.now() + 1500 }; return [b.k, b.x, b.z, b.a]; },
+    saet() { if (!b || b.vent) return null; if (!b.ok) { lyd('fejl'); return null; } b.vent = { x: b.x, z: b.z, r: b.r, til: performance.now() + 1500 }; return [b.k, b.x, b.z, b.a]; },
     tekst(M) { return b ? { n: D.BYG[b.k].n, antal: antal(M, b.k), grund: b.ok ? '' : b.grund || 'No room here', tip: b.ok && b.bytter ? 'Replaces the fence' : '' } : null; },
   };
 }

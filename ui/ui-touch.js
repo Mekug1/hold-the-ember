@@ -1,11 +1,10 @@
 // Touch, mus og tastatur. Venstre tommel går, højre tommel ser sig om. Hver finger følges for sig.
 const cl = (v, a, b) => v < a ? a : v > b ? b : v;
-const DREJ = 1.8, VENT = 900, RAD_PR_PIXEL = .0052; // rad/s ved fuldt udslag, ms efter eget kig, main.js' omregning
+const VENT = 500, RAD = .0052, TOUCH = 1.1, MUS = .42, STROEG = 42; // ms efter eget kig, main.js' rad pr. pixel, fart for finger og mus, px før et strøg skifter mål
 
-export function lavTouch({ felt, pind, knop, angreb, kan, venstre, skala, foelsom, vendY, autoLoeb, foelg, sigt, vedKig, vedTast, maal, vedStroeg, vedTryk }) {
-  const ind = { x: 0, y: 0, loeb: false, angrib: false }, k = { dx: 0, dy: 0, zoom: 1 }, fingre = new Map(), taster = new Set();
-  let gaa = null, laast = false, hvil = 0, dreje = 0, sidstKig = 0;
-  const STROEG = 42; // px, før et strøg skifter mål
+export function lavTouch({ felt, pind, knop, angreb, kan, venstre, skala, foelsom, musFart, vendY, autoLoeb, sigt, vedKig, vedTast, vedMus, vedHjul, vedFang, vedTabt, maal, vedStroeg, vedTryk }) {
+  const ind = { x: 0, y: 0, loeb: false, angrib: false }, k = { dx: 0, dy: 0 }, fingre = new Map(), taster = new Set();
+  let gaa = null, laast = false, hvil = 0, hvilY = 0, sidstKig = 0, latch = 0;
   const R = () => 54 * skala();
 
   function placer(x, y) { pind.style.transform = `translate(${x}px,${y}px)`; }
@@ -21,57 +20,78 @@ export function lavTouch({ felt, pind, knop, angreb, kan, venstre, skala, foelso
     const q = Math.min(d, r * 1.15) / (d || 1); knop.style.transform = `translate(${dx * q}px,${dy * q}px)`; pind.classList.toggle('loeb', laast);
   }
   function ned(e, rolle) {
-    if (!kan()) return; const f = { id: e.pointerId, rolle, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), st: 0 };
+    if (!kan()) return; const f = { id: e.pointerId, rolle, x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), mus: e.pointerType === 'mouse' };
     if (rolle === 'gaa') { if (gaa) return; gaa = f; pind.classList.add('aktiv'); placer(f.x, f.y); }
-    if (rolle === 'angrib') { ind.angrib = true; angreb.classList.add('nede'); }
-    fingre.set(e.pointerId, f); try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    fingre.set(e.pointerId, f); if (rolle === 'angrib') { latch = performance.now(); hug(); } try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
   }
   felt.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse') return ned(e, 'kig');
+    if (e.pointerType === 'mouse') { if (fanget() || e.button) return; if (kan()) fang(); return ned(e, 'kig'); }
     const b = felt.clientWidth, h = felt.clientHeight, halv = b * (b > h ? .46 : .5), side = venstre() ? e.clientX > b - halv : e.clientX < halv;
     ned(e, side && !gaa && e.clientY > h * .24 ? 'gaa' : 'kig');
   });
   angreb.addEventListener('pointerdown', e => ned(e, 'angrib'));
+  // Når et mål er låst, skifter et strøg til næste mål i den retning. Er der ikke et, slipper låsen, så man kan kigge væk.
+  let strog = 0, strogT = 0, strogHvil = 0;
+  function kigge(dx, dy, graense, skifter) {
+    const nu = performance.now(); k.dy += dy; if (dy) hvilY = nu + 500;
+    if (maal() === null) { k.dx += dx; return; } if (!skifter) return;
+    if (nu < strogHvil) { strogHvil = Math.max(strogHvil, nu + 90); return; } if (nu - strogT > 260 || strog * dx < 0) strog = 0; strogT = nu; strog += dx; // ét skift pr. strøg
+    if (Math.abs(strog) > graense) { strog = 0; strogHvil = nu + 260; vedStroeg(dx > 0); }
+  }
   const flyt = e => {
-    const f = fingre.get(e.pointerId); if (!f) return; const dx = e.clientX - f.x, dy = e.clientY - f.y;
-    if (f.rolle !== 'gaa') {
-      const kig = [...fingre.values()].filter(q => q.rolle === 'kig');
-      if (kig.length === 2) { const a = kig.find(q => q !== f), foer = Math.hypot(f.x - a.x, f.y - a.y), nu = Math.hypot(e.clientX - a.x, e.clientY - a.y); if (foer > 20) k.zoom *= foer / Math.max(20, nu); }
-      else if (maal() !== null) { if (f.st * dx < 0) f.st = 0; if (f.st !== Infinity && f.st !== -Infinity) { f.st += dx; if (Math.abs(f.st) > STROEG) { vedStroeg(dx > 0); f.st = dx > 0 ? Infinity : -Infinity; } } k.dy += dy; } // ét skift pr. strøg
-      else { k.dx += dx; k.dy += dy; }
-    }
-    f.x = e.clientX; f.y = e.clientY; if (f.rolle === 'gaa') stik(f);
+    const f = fingre.get(e.pointerId); if (!f || fanget()) return; const dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
+    if (f.rolle === 'gaa') stik(f); else { const g = foelsom() * TOUCH; kigge(dx * g, dy * g, STROEG, f.rolle === 'kig'); }
   };
-  const op = e => { const f = fingre.get(e.pointerId); if (!f) return; fingre.delete(e.pointerId); if (e.type === 'pointerup' && f.rolle !== 'angrib' && performance.now() - f.t < 260 && Math.hypot(e.clientX - f.sx, e.clientY - f.sy) < 12) vedTryk(e.clientX, e.clientY); if (f === gaa) hvile(); if (f.rolle === 'angrib' && ![...fingre.values()].some(q => q.rolle === 'angrib')) { ind.angrib = taster.has('Space'); angreb.classList.remove('nede'); } };
+  const op = e => {
+    const f = fingre.get(e.pointerId); if (!f) return; fingre.delete(e.pointerId); if (f === gaa) hvile();
+    if (e.type === 'pointerup' && f.rolle !== 'angrib' && performance.now() - f.t < 260 && Math.hypot(e.clientX - f.sx, e.clientY - f.sy) < 12) { if (!f.mus) vedTryk(e.clientX, e.clientY); else if (naegtet && !fanget()) musKnap(0, true), musKnap(0, false); }
+    if (f.rolle === 'angrib') hug();
+  };
   for (const el of [felt, angreb]) { el.addEventListener('pointermove', flyt); el.addEventListener('pointerup', op); el.addEventListener('pointercancel', op); el.addEventListener('lostpointercapture', op); }
-  felt.addEventListener('wheel', e => { k.zoom *= 1 + cl(e.deltaY, -60, 60) / 500; e.preventDefault(); }, { passive: false });
 
-  function slipAlt() { fingre.clear(); taster.clear(); hvile(); ind.angrib = ind.loeb = false; angreb.classList.remove('nede'); }
+  // ---------- mus ----------
+  // Et klik i verden fanger musen. I en ramme, der ikke må fange den, trækker man i stedet, og et kort klik slår.
+  let musNed = false, naegtet = false, egen = false, tabt = 0;
+  const fanget = () => document.pointerLockElement === felt;
+  function fang() {
+    if (!felt.requestPointerLock) { naegtet = true; return; }
+    try { const r = felt.requestPointerLock(); r?.then?.(() => { naegtet = false; }, e => { if (e?.name !== 'AbortError' && performance.now() - tabt > 1600) naegtet = true; }); } catch { naegtet = true; }
+  }
+  function frigiv() { musNed = false; hug(); if (fanget()) { egen = true; document.exitPointerLock(); } }
+  function musKnap(b, ned) { if (vedMus(b, ned)) return; if (b === 0) { musNed = ned; if (ned) latch = performance.now(); hug(); } }
+  const laasSkift = () => { if (fanget()) { egen = false; naegtet = false; k.dx = k.dy = 0; fingre.clear(); hvile(); } else { musNed = false; hug(); const selv = egen; egen = false; tabt = performance.now(); if (!selv) vedTabt(); } vedFang(fanget()); };
+  const laasFejl = () => { if (performance.now() - tabt > 1600) naegtet = true; };
+  const musFlyt = e => { if (!fanget() || !kan()) return; const dx = e.movementX || 0, dy = e.movementY || 0; if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return; const g = MUS * musFart(); kigge(dx * g, dy * g, STROEG * 1.6, true); }; // Chrome kan sende et enkelt stort hop
+  const musTryk = e => { if (!fanget()) { if (e.button === 2 && e.target === felt && kan()) vedMus(2, true); return; } if (!kan()) return; e.preventDefault(); musKnap(e.button, true); };
+  const musSlip = e => { if (e.button === 0 && musNed) musKnap(0, false); };
+  document.addEventListener('pointerlockchange', laasSkift); document.addEventListener('pointerlockerror', laasFejl); document.addEventListener('mousemove', musFlyt); document.addEventListener('mousedown', musTryk); document.addEventListener('mouseup', musSlip);
+  let hjulT = 0; felt.addEventListener('wheel', e => { e.preventDefault(); if (!kan() || Math.abs(e.deltaY) < 4 || performance.now() - hjulT < 220) return; hjulT = performance.now(); vedHjul(e.deltaY > 0); }, { passive: false });
+
+  // Et kort tryk skal altid give et slag, også når fingeren er væk igen, før næste billede tegnes.
+  function hug() { const f = [...fingre.values()].some(q => q.rolle === 'angrib'); ind.angrib = f || musNed || taster.has('Space'); angreb.classList.toggle('nede', f || musNed); }
+
+  function slipAlt() { fingre.clear(); taster.clear(); hvile(); musNed = false; latch = 0; hug(); ind.loeb = false; }
   const skriver = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
-  const tast = e => { if (skriver(e) || e.metaKey || e.ctrlKey || e.altKey) return; if (!e.repeat && vedTast(e.code, e)) { e.preventDefault(); return; } if (!kan()) return; if (/^(Arrow|Space|Shift|Key[WASD])/.test(e.code)) { taster.add(e.code); if (e.code === 'Space') { ind.angrib = true; e.preventDefault(); } } };
-  const slip = e => { taster.delete(e.code); if (e.code === 'Space') ind.angrib = false; };
+  const tast = e => { if (skriver(e) || e.metaKey || e.ctrlKey || e.altKey) return; if (!e.repeat && vedTast(e.code, e)) { e.preventDefault(); return; } if (!kan()) return; if (/^(Arrow|Space|Shift|Key[WASD])/.test(e.code)) { taster.add(e.code); if (e.code === 'Space') { latch = performance.now(); hug(); e.preventDefault(); } } };
+  const slip = e => { taster.delete(e.code); if (e.code === 'Space') hug(); };
   addEventListener('keydown', tast); addEventListener('keyup', slip); addEventListener('blur', slipAlt);
   const skjult = () => document.hidden && slipAlt(); document.addEventListener('visibilitychange', skjult);
 
   return {
-    ind, slipAlt,
+    ind, slipAlt, fang, frigiv, get fanget() { return fanget(); }, get naegtet() { return naegtet; },
+    // Vil spilleren slå nu? Et kort tryk huskes i 0,4 sekund, så det ikke går tabt mellem to slag.
+    vilSlaa() { return ind.angrib || latch > 0 && performance.now() - latch < 400; }, slog() { latch = 0; },
     opdater() {
       const t = (...n) => n.some(q => taster.has(q)) ? 1 : 0;
       if (!gaa) { let x = t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft'), y = t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp'); const d = Math.hypot(x, y) || 1; ind.x = x / d; ind.y = y / d; }
       const vil = Math.hypot(ind.x, ind.y); ind.loeb = vil > .1 && (laast || !!t('ShiftLeft', 'ShiftRight') || autoLoeb() && vil > .95);
     },
-    // Kameraet drejer blødt med, når man går til siden. Lige frem og lige tilbage drejer ikke, så det aldrig snurrer.
-    // Ser spilleren selv sig om, venter det et øjeblik, før det følger med igen.
+    // Hvor meget blikket skal flyttes, i pixels. Kun en lås eller den næste plads i et hegn drejer det af sig selv.
     kig() {
-      const nu = performance.now(), dt = Math.min(.1, (nu - sidstKig) / 1000); sidstKig = nu;
-      if (k.dx || k.dy || [...fingre.values()].some(q => q.rolle === 'kig')) { hvil = nu + VENT; vedKig(); }
-      const m = maal(); if (m !== null) { // låst på en fjende: kameraet bliver på den, også når man går til siden
-        hvil = nu + VENT / 2; dreje = -cl(m * 7, -4.5, 4.5); if (Math.abs(m) < .004) dreje = 0; const r = { dx: dreje * dt / RAD_PR_PIXEL, dy: k.dy * foelsom() * (vendY() ? -1 : 1), zoom: k.zoom }; k.dx = k.dy = 0; k.zoom = 1; return r;
-      }
-      const vil = foelg() && nu > hvil && kan() ? ind.x * (ind.y > 0 ? 1 - .5 * ind.y : 1) * DREJ : 0, hen = nu > hvil && !vil && foelg() ? sigt() : 0; if (hen) dreje = -cl(hen * 5, -2.6, 2.6); // hen til den næste plads i en række hegn
-      else dreje += (vil - dreje) * (1 - Math.exp(-dt * (nu < hvil ? 30 : 6))); if (Math.abs(dreje) < .002) dreje = 0;
-      const f = foelsom(), r = { dx: k.dx * f + dreje * dt / RAD_PR_PIXEL, dy: k.dy * f * (vendY() ? -1 : 1), zoom: k.zoom }; k.dx = k.dy = 0; k.zoom = 1; return r;
+      const nu = performance.now(), dt = Math.min(.1, (nu - sidstKig) / 1000); sidstKig = nu; const r = { dx: k.dx, dy: k.dy * (vendY() ? -1 : 1) }; if (k.dx || k.dy) { hvil = nu + VENT; vedKig(); } k.dx = k.dy = 0;
+      const m = maal(), h = m || (nu > hvil ? sigt() : null); if (!h || !kan()) return r; const trin = (v, f, mx) => cl(v * f, -mx, mx) * dt / RAD; // h.a: rad til venstre, h.p: rad nedad
+      if (Math.abs(h.a) > .003) r.dx -= trin(h.a, m ? 8 : 5, m ? 5 : 2.6); if (h.p !== null && nu > hvilY && Math.abs(h.p) > .004) r.dy += trin(h.p, m ? 6 : 4, 2.4); return r;
     },
-    fjern() { removeEventListener('keydown', tast); removeEventListener('keyup', slip); removeEventListener('blur', slipAlt); document.removeEventListener('visibilitychange', skjult); },
+    fjern() { removeEventListener('keydown', tast); removeEventListener('keyup', slip); removeEventListener('blur', slipAlt); document.removeEventListener('visibilitychange', skjult); document.removeEventListener('pointerlockchange', laasSkift); document.removeEventListener('pointerlockerror', laasFejl); document.removeEventListener('mousemove', musFlyt); document.removeEventListener('mousedown', musTryk); document.removeEventListener('mouseup', musSlip); },
   };
 }

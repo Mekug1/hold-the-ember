@@ -80,6 +80,21 @@ export const FOLK = Object.keys(DEF);
 export const SKALA = { hoevding: 1.32, gorm: 1.08, ylva: .97, sif: .97 };
 export function nytFolk(k, mat) { const m = figur(folkGeo(VAGTNAVN[k] || k), mat); m.userData.folk = 1; m.scale.setScalar(SKALA[VAGTNAVN[k] || k] || 1); return m; }
 
+// Hånd og underarm til figurens egne øjne. Hånden: grebet er i (0,0,0) om +z, og håndleddet sidder ved y = 0,11. Armen: håndleddet i (0,0,0), albuen op ad +y.
+// Nøgle: 'H' eller 'V', 'h' (hånd) eller 'a' (arm), og så figurens nøgle.
+export const fpHaandGeo = lager(k => {
+  const [, kl, nr, brynje] = k.slice(2).split(':'), c = klasse(kl), F = new Form(3), hud = c.handske || c.hud || ['#d9a57c', '#c98f66', '#9a6a48', '#e8c0a0'][nr % 4], u = k[0] === 'H' ? -1 : 1, ae = c.aerme || c.skjorte, o = { seg: 7, jit: .03 }, bf = ['', '#7a5636', '#8d929a', '#3b3340'][+brynje];
+  if (k[1] === 'h') {
+  F.loft([[u * .02, -.036, 0, .017, .046], [u * .027, 0, 0, .021, .05], [u * .022, .045, 0, .024, .046], [u * .008, .085, 0, .026, .034], [0, .13, 0, .03, .034]], 9, hud, { jit: .03 }); // håndryg og håndled
+  for (let i = 0; i < 4; i++) { const z = .036 - i * .0245, r = [.0125, .0132, .0128, .0112][i], P = [[u * .024, -.036, z], [u * -.004, -.052, z], [u * -.034, -.032, z], [u * -.038, -.004, z], [u * -.022, .012, z]]; for (let j = 0; j < 4; j++) { F.roer(P[j], P[j + 1], r * (1 - j * .05), r * (.95 - j * .05), hud, o); F.kugle(...P[j], r, r, r, hud, { seg: 7, ra: 5, jit: .02 }); } F.kugle(...P[4], r * .8, r * .8, r * .8, hud, { seg: 6, ra: 4, jit: .02 }); }
+  { const P = [[u * .012, .06, .03], [u * -.016, .044, .052], [u * -.036, .014, .056], [u * -.034, -.012, .05]]; for (let j = 0; j < 3; j++) { F.roer(P[j], P[j + 1], .0165 - j * .0015, .015 - j * .0015, hud, o); F.kugle(...P[j + 1], .0148 - j * .0015, .0148 - j * .0015, .0148 - j * .0015, hud, { seg: 7, ra: 5, jit: .02 }); } }
+  } else {
+    F.loft([[0, -.02, 0, .031, .034], [0, .06, 0, .035, .037]], 9, hud, { jit: .03 }); F.loft([[0, .02, 0, .044, .046], [0, .035, 0, .05, .052], [0, .065, 0, .048, .05]], 10, c.sk2 || ae, { jit: .06 }); F.loft([[0, .055, 0, .045, .047], [0, .22, 0, .053, .054], [0, .5, 0, .068, .068]], 10, ae, { ru: .02 });
+    if (bf) { F.loft([[0, .08, 0, .053, .055], [0, .23, 0, .061, .062]], 10, bf, { jit: .1 }); for (const y of [.11, .2]) F.loft([[0, y - .008, 0, .061, .063], [0, y + .008, 0, .062, .064]], 10, '#3a281e'); }
+  }
+  return F.geo();
+}, 'folk');
+
 export { folkAnim } from './bevaegelse.js';
 
 // ---------- våben og redskaber: greb i (0,0,0), peger mod +z ----------

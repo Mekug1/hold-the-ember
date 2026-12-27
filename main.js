@@ -46,7 +46,7 @@ async function importerGem(tekst) {
 // Missionerne regnes ud på hver enhed ud fra den fælles tilstand. Listen gemmes et halvt sekund, og en ny færdig mission bliver til en hændelse.
 let mis = [], misT = 0, misFoer = null;
 function misTrin(M, dt) { if ((misT -= dt) > 0) return; misT = .5; mis = missioner(M) || []; const nu = new Set(mis.filter(q => q.faerdig).map(q => q.id)); if (misFoer) for (const q of mis) if (q.faerdig && !misFoer.has(q.id)) M.ev.push({ t: 'mission', id: q.id, n: q.navn }); misFoer = nu; }
-function tag(M, gaest) { mis = []; misT = 0; misFoer = null; M.missioner = () => mis; kerne.M = M; kerne.gaest = gaest; if (!kerne.v || kerne.W.seed !== M.W.seed) { if (kerne.v) { location.reload(); return; } kerne.W = M.W; kerne.v = lavView(cv, M.W, { grafik: opt.grafik || 'auto' }); } kerne.v.nulstil?.(); kerne.v.synk(M.S); document.body.classList.add('i-spil'); }
+function tag(M, gaest) { mis = []; misT = 0; misFoer = null; M.missioner = () => mis; kerne.M = M; kerne.gaest = gaest; if (!kerne.v || kerne.W.seed !== M.W.seed) { if (kerne.v) { location.reload(); return; } kerne.W = M.W; kerne.v = lavView(cv, M.W, { grafik: opt.grafik || 'auto' }); } kerne.v.rystelser = opt.rystelser !== false; kerne.v.nulstil?.(); kerne.v.synk(M.S); const p = M.S.p; kerne.v.st.yaw = p.zone === 'over' && Math.hypot(p.x, p.z) < 12 ? Math.atan2(-p.x, -p.z) : p.a; kerne.v.st.pitch = 0; /* start med blikket på bålet */ document.body.classList.add('i-spil'); }
 const FROE = 20261227; // samme kort hver gang, så skoven kan læres udenad
 function husk(navn) { if (navn) { opt.navn = navn; lager.gem('opt', opt); } }
 function begynd({ klasse = 'vandrer', navn = '' } = {}, gammel, lobby) {
@@ -73,12 +73,12 @@ const start = { harGemt: () => gemt ? { dag: gemt.S.dag, naetter: gemt.S.naetter
 
 function handling(navn, ...a) {
   const M = kerne.M; if (!M || !Object.hasOwn(M.gor, navn)) return; const P = M.S.p;
-  if (navn === 'angrib' && a[0] === undefined) a[0] = Math.hypot(ui.ind.x, ui.ind.y) > .15 && ui.laas == null ? P.a : kerne.v.st.yaw;
+  if (navn === 'angrib' && a[0] === undefined) a[0] = kerne.v.st.yaw;
   if (navn === 'rul') { const i = ui.ind, y = kerne.v.st.yaw, fx = Math.sin(y), fz = Math.cos(y), m = ui.laas != null && M.S.dyr.find(q => q.id === ui.laas); a = [a[0] ?? (Math.hypot(i.x, i.y) > .15 ? Math.atan2(-i.y * fx - i.x * fz, -i.y * fz + i.x * fx) : m ? Math.atan2(P.x - m.x, P.z - m.z) : P.a)]; }
   return M.gor[navn](...a);
 }
 function koeb(klasse) { const k = D.KLASSER[klasse]; if (!k || meta.ejet.includes(klasse) || meta.rav < k.pris) return false; meta.rav -= k.pris; meta.ejet.push(klasse); gemMeta(); gemSky(); return true; }
-function indstil(o) { const foerG = opt.grafik || 'auto'; Object.assign(opt, o); lager.gem('opt', opt); const g = opt.grafik || 'auto'; if (g !== foerG) kerne.v?.grafik?.(g); } // hvert kald starter målingen af farten forfra
+function indstil(o) { const foerG = opt.grafik || 'auto'; Object.assign(opt, o); lager.gem('opt', opt); const g = opt.grafik || 'auto'; if (g !== foerG) kerne.v?.grafik?.(g); if (kerne.v) kerne.v.rystelser = opt.rystelser !== false; } // hvert kald starter målingen af farten forfra
 
 const ui = lavUI({ rod, meta, opt, platform: platform.navn, handling, start, lyd, koeb, indstil, klasseNiveau: k => klasseNiveau(meta, k), D });
 lyd.forbered?.(() => {});
@@ -97,15 +97,15 @@ const hentSnyd = async () => { snyd ||= (await import('./snyd.js')).lavSnyd({ ke
 const set = new Set(), forsoeg = (navn, f) => { try { f(); } catch (e) { const n = navn + ': ' + e.message; if (!set.has(n)) { set.add(n); console.error(n, e.stack); } } };
 function ramme(t) {
   requestAnimationFrame(ramme); let dt = Math.min(.1, (t - sidste) / 1000 || 0); sidste = t; const M = kerne.M, v = kerne.v; document.body.classList.toggle('paa-forside', (!M || !!kerne.lobby) && !ui.aaben); if (kerne.lobby && M) kerne.net?.trin(dt); if (!M || !v || kerne.lobby) { lyd.opdater?.(dt, {}); ui.tegn?.(null, dt, {}); snyd?.tegn(); return; }
-  const S = M.S, k = ui.kig(), st = v.st, i = ui.ind; st.yaw -= k.dx * .0052; st.pitch = Math.max(-.12, Math.min(1.15, st.pitch + k.dy * .004)); if (k.zoom) st.afst = Math.max(3, Math.min(11, st.afst * k.zoom));
-  const fx = Math.sin(st.yaw), fz = Math.cos(st.yaw), ind = { x: -i.y * fx - i.x * fz, z: -i.y * fz + i.x * fx, loeb: i.loeb, a: st.yaw, maal: ui.laas ?? null }, still = ui.pause && !(kerne.net && (kerne.gaest || M.S.spillere.filter(p => !p.vaek).length > 1));
+  const S = M.S, k = ui.kig(), st = v.st, i = ui.ind; st.yaw -= k.dx * .0052; st.pitch = Math.max(-1.3, Math.min(1.3, st.pitch + k.dy * .0052));
+  const fx = Math.sin(st.yaw), fz = Math.cos(st.yaw), ind = { x: -i.y * fx - i.x * fz, z: -i.y * fz + i.x * fx, loeb: i.loeb, a: st.yaw, se: true, maal: ui.laas ?? null }, still = ui.pause && !(kerne.net && (kerne.gaest || M.S.spillere.filter(p => !p.vaek).length > 1));
   if (!still) { if (kerne.gaest) M_gaest(dt, ind); else for (let r = dt; r > 0; r -= .05) M.trin(Math.min(r, .05), ind); }
   if (!kerne.gaest) kerne.net?.trin(dt); // også på pause, så vennen kan komme ind, mens værten kigger på koden
   if (!kerne.M) return; forsoeg('missioner', () => misTrin(M, dt)); let e = M.ev.splice(0).filter(e => !e.kun || e.kun === M.mig); for (const x of [...e]) if (x.t === 'meta') { e.push(...anvendMeta(meta, x, M.mig)); gemT = Math.min(gemT, 3); } e = e.filter(x => x.t !== 'meta');
-  for (const x of e) { forsoeg('grafik', () => v.ev(x)); if (x.t === 'daggry' || x.t === 'doed' || x.t === 'sejr') gemT = 0; } forsoeg('lyd', () => lyd.haendelser?.(e)); ui.haendelser(e);
+  for (const x of e) { forsoeg('grafik', () => v.ev(x)); if (x.t === 'daggry' || x.t === 'doed' || x.t === 'sejr') gemT = 0; if (x.t === 'zone' && S.p.zone === 'dyb') { st.yaw = 0; st.pitch = 0; } } forsoeg('lyd', () => lyd.haendelser?.(e)); ui.haendelser(e);
   const b = ui.byg; if (b) v.visSpoegelse(b.k, b.x, b.z, b.a, b.ok, M.gitter); else v.visSpoegelse(null);
   // under .09, så grafikken også skruer ned for sig selv på en meget langsom telefon
-  forsoeg('grafik', () => v.tegn(S, M, still ? 0 : Math.min(dt, .089))); forsoeg('lyd', () => lyd.opdater?.(dt, { S, M, yaw: st.yaw })); ui.tegn(M, dt, { yaw: st.yaw, skaerm: v.skaerm, venner: S.spillere.filter(p => p.id !== M.mig && !p.vaek).map(({ id, navn, x, z, hp, maks, nede }) => ({ id, navn, x, z, hp, maks, nede })) });
+  forsoeg('grafik', () => v.tegn(S, M, still ? 0 : Math.min(dt, .089))); forsoeg('lyd', () => lyd.opdater?.(dt, { S, M, yaw: st.yaw })); ui.tegn(M, dt, { yaw: st.yaw, pitch: st.pitch, skaerm: v.skaerm, venner: S.spillere.filter(p => p.id !== M.mig && !p.vaek).map(({ id, navn, x, z, hp, maks, nede }) => ({ id, navn, x, z, hp, maks, nede })) });
   forsoeg('testmenu', () => snyd?.tegn());
   if ((gemT -= dt) <= 0) { gemT = 20; gemSpil(); }
 }

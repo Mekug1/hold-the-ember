@@ -118,7 +118,7 @@ export function folkAnim(m, d) {
   st.wV = bl(st.wV, d.venstre ? 1 : 0, hen(9, dt)); if (st.wV > .001) { const q = [-.85 + c * .06 * g, 0, .16, -.75 + c2 * .06 * r, 0, 0]; for (let i = 0; i < 6; i++) P[VARM + i] = bl(P[VARM + i], q[i], st.wV); }
   st.wS = bl(st.wS, d.spil ? 1 : 0, hen(5, dt)); if (st.wS > .001) { lagPaa(st.wS, SPIL, C.bx); P[C.aex] += S(t * 9) * .15 * st.wS; }
   if (d.hug > st.hug + .15) { // nyt slag: skift mellem de to hug, så gentagne slag ikke ligner hinanden
-    const [T, D] = SLAG[d.slag === 'bue' ? /bue/.test(m.hHk || 'bue') ? 'bue' : 'skyd' : d.slag === 'stik' ? 'stik' : d.venstre || st.n++ % 2 ? 'side' : 'hug']; st.T = T; st.V = d.varsel ? Math.max(0, d.varsel - .17) : 0; st.D = D + st.V; st.u = 0; st.kamp = 1.6;
+    st.nv = d.slag === 'bue' ? /bue/.test(m.hHk || 'bue') ? 'bue' : 'skyd' : d.slag === 'stik' ? 'stik' : d.venstre || st.n++ % 2 ? 'side' : 'hug'; const [T, D] = SLAG[st.nv]; st.T = T; st.V = d.varsel ? Math.max(0, d.varsel - .17) : 0; st.D = D + st.V; st.u = 0; st.kamp = 1.6;
   } st.hug = d.hug || 0;
   if (st.u < st.D) { st.u += dt; const u = st.V ? st.u < st.V + .08 ? .08 * Math.min(1, st.u / (st.V * .6)) : st.u - st.V : st.u, q = taster(st.T, u), D0 = st.D - st.V, ud = 1 - gl(D0 * .5, D0, u), li = ud * (1 - .55 * g); lagPaa(li, q, 0, C.bx); lagPaa(ud, q, C.bx, VARM); lagPaa(ud * (1 - st.wV), q, VARM, HARM); lagPaa(ud, q, HARM); }
   else if (st.kamp > 0 && !st.gaa) P[C.py] -= .03 * Math.min(1, st.kamp * 2); // står klar lidt endnu

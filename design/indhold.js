@@ -6,9 +6,12 @@ export const TID = { dag: 150, nat: 90 };
 export const MAAL = 60; // hak på Vinterhjulet, før Solhvervsnatten begynder
 export const HJUL = { prNat: 1, sagnPrNat: 1, lytterMod: 20 }; // ét sagn pr. nat for hele holdet. Alle, der sidder ved bålet og lytter, får 20 ekstra helbred til næste daggry
 export const SPILLER = { hp: 100, gaa: 5, loeb: 7.8, udholdTab: 15, udholdVind: 12, sultPrMin: 11, armLaengde: 2.6, gnister: 3, lygteTabPrSek: .95,
-  rul: { tid: .62, laengde: 4.4, fri: [.03, .4], ud: 20, pause: .2 } }; // rul: varighed, meter, usårlig fra-til, udholdenhed, pause før næste
+  rul: { tid: .62, laengde: 4.4, fri: [.03, .4], ud: 20, pause: .2 },
+  sigte: { naer: .8, fjern: .1, bredde: 1.2 } }; // rul: varighed, meter, usårlig fra-til, udholdenhed, pause før næste
 // varsel: fra et angreb begynder, til det rammer. DYR[k].varsel går forud, så store dyr er lettere at læse.
-export const KAMP = { varsel: .45 };
+// bagfra: varslet ganges med dette, når angriberen er uden for synet (mere end udsyn radianer fra blikket).
+// samtidig: så mange må slå på den samme spiller på én gang. Resten holder afstand, til der bliver plads. Skytter tæller ikke med.
+export const KAMP = { varsel: .45, bagfra: 1.5, udsyn: .9, samtidig: 2 };
 
 // Hvert sted i koden, der spørger "hvor mange spillere", skal bruge disse faktorer.
 export const HOLD = {
@@ -91,12 +94,12 @@ export const SENGE = {
 // lv: værkbænkens niveau (1-3). faar: ting/redskab/byg/seng
 const o = (id, lv, pris, faar, antal = 1) => ({ id, lv, pris, faar, antal });
 export const OPSKRIFT = [
-  o('forbinding', 1, { klaede: 2 }, 'ting'), o('spyd', 1, { trae: 6, skrot: 2 }, 'redskab'), o('bue', 1, { trae: 12, klaede: 2 }, 'redskab'), o('pile', 1, { trae: 2, skrot: 1 }, 'ting', 8),
+  o('forbinding', 1, { klaede: 2 }, 'ting'), o('spyd', 1, { trae: 6, skrot: 2 }, 'redskab'), o('bue', 1, { trae: 12, klaede: 2 }, 'redskab'), o('pile', 1, { trae: 2, skrot: 1 }, 'ting', 12),
   o('mur', 1, { trae: 5 }, 'byg'), o('port', 1, { trae: 8, skrot: 2 }, 'byg'), o('pigge', 1, { trae: 6 }, 'byg'), o('lygtepael', 1, { trae: 5, skrot: 2 }, 'byg'), o('bed', 1, { trae: 6 }, 'byg'), o('seng1', 1, { trae: 12, klaede: 3 }, 'seng'), o('stang1', 1, { trae: 5, klaede: 1 }, 'redskab'), o('krans', 1, { trae: 4, baer: 2 }, 'byg'),
   o('oekse2', 2, { trae: 8, skrot: 12 }, 'redskab'), o('saek2', 2, { skind: 5, klaede: 3 }, 'redskab'), o('brynje1', 2, { skind: 6 }, 'redskab'), o('kappe', 2, { skind: 5, klaede: 4 }, 'redskab'), o('segl', 2, { trae: 4, skrot: 18 }, 'redskab'), o('lur', 2, { skrot: 10, skind: 1 }, 'redskab'),
   o('klokke', 2, { skrot: 5, klaede: 1 }, 'byg'), o('saks', 2, { skrot: 6 }, 'byg'), o('taarn', 2, { trae: 25, skrot: 18 }, 'byg'), o('lynstang', 2, { skrot: 14 }, 'byg'), o('gryde', 2, { skrot: 12 }, 'byg'), o('toerre', 2, { trae: 14, klaede: 1 }, 'byg'), o('savbuk', 2, { trae: 20, skrot: 12 }, 'byg'),
   o('salve', 2, { svamp: 3, klaede: 2, baer: 3 }, 'ting'), o('dirk', 2, { skrot: 5 }, 'ting'), o('tjaere', 2, { trae: 10, olie: 1 }, 'ting'), o('seng2', 2, { trae: 24, klaede: 6, skrot: 8 }, 'seng'), o('bord', 2, { trae: 14 }, 'byg'), o('taeppe', 2, { klaede: 5 }, 'byg'),
-  o('oekse3', 3, { trae: 15, skrot: 20, tordensten: 2 }, 'redskab'), o('armbroest', 3, { trae: 15, skrot: 28 }, 'redskab'), o('bolte', 3, { trae: 2, skrot: 3 }, 'ting', 8), o('giftbue', 3, { trae: 20, svamp: 8, sodsten: 1 }, 'redskab'), o('gloedesvaerd', 3, { skrot: 30, kul: 10, sodsten: 2 }, 'redskab'), o('tordenlanse', 3, { trae: 12, skrot: 24, tordensten: 4 }, 'redskab'),
+  o('oekse3', 3, { trae: 15, skrot: 20, tordensten: 2 }, 'redskab'), o('armbroest', 3, { trae: 15, skrot: 28 }, 'redskab'), o('bolte', 3, { trae: 2, skrot: 3 }, 'ting', 10), o('giftbue', 3, { trae: 20, svamp: 8, sodsten: 1 }, 'redskab'), o('gloedesvaerd', 3, { skrot: 30, kul: 10, sodsten: 2 }, 'redskab'), o('tordenlanse', 3, { trae: 12, skrot: 24, tordensten: 4 }, 'redskab'),
   o('brynje2', 3, { skrot: 30, skind: 6 }, 'redskab'), o('brynje3', 3, { skrot: 40, sodsten: 3 }, 'redskab'), o('saek3', 3, { skind: 12, klaede: 8, trae: 10 }, 'redskab'), o('stang2', 3, { trae: 10, skrot: 12 }, 'redskab'),
   o('varde', 3, { trae: 10, skrot: 10, sodsten: 1 }, 'byg'), o('kvaern', 3, { trae: 12, skrot: 25 }, 'byg'), o('seng3', 3, { trae: 40, klaede: 12, sodsten: 1 }, 'seng'),
 ];
@@ -176,7 +179,7 @@ export const BORG = { n: 'Raiders’ Hold', fjender: { roever: 5, skytte: 2, hoe
 export const VAGTER = [
   { id: 'gorm', n: 'Gorm', h: 'Smith', x: -78, z: 62, land: 'skov', baal: 2, prove: { t: 'bring', ting: { kul: 6, skrot: 10 }, m: 'Light the cold forge' }, skygge: 'lindorm', gave: 'Scrap costs are 15% lower, and he repairs the camp at dawn.', job: 'skrot' },
   { id: 'ylva', n: 'Ylva', h: 'Herbalist', x: 60, z: 158, land: 'sump', baal: 3, prove: { t: 'find', antal: 3, r: 35, ting: 'Moonheather', m: 'Pick three sprigs of moonheather. They glow only when your lantern is out' }, skygge: 'noekken', gave: 'You heal faster in the firelight, and she makes a salve every third night.', job: 'mad' },
-  { id: 'troels', n: 'Torsten', h: 'Archer', x: 206, z: -52, land: 'aske', baal: 4, prove: { t: 'skyd', antal: 5, tid: 40, m: 'Hit five bells with arrows or bolts before the sand runs out' }, skygge: 'helhest', gave: 'He shoots alongside you when the raiders come.', job: 'vagt' },
+  { id: 'troels', n: 'Torsten', h: 'Archer', x: 206, z: -52, land: 'aske', baal: 4, prove: { t: 'skyd', antal: 5, tid: 50, m: 'Hit five bells with arrows or bolts before the sand runs out' }, skygge: 'helhest', gave: 'He shoots alongside you when the raiders come.', job: 'vagt' },
   { id: 'sif', n: 'Sif', h: 'Singer', x: -48, z: -248, land: 'frost', baal: 4, prove: { t: 'melodi', sten: 4, laengde: [3, 4, 5], m: 'Play the melody on the singing stones' }, skygge: 'natravn', gave: 'The Shades come a third less often.', job: 'trae' },
 ];
 export const JOB = { trae: 'Chops wood', skrot: 'Gathers scrap', mad: 'Finds food', vagt: 'Keeps watch', hvil: 'Rests' };
@@ -295,11 +298,11 @@ const vagtMission = (id, n, kraev, i, d, trin) => ({ id, n, kraev, i, d, trin: [
   t('Lead the Warden home', 'Walk back to the fire. The Warden follows you.', ['vagt:' + id, 1], 'baal')] });
 export const MISSIONER = [
   { id: 'start', n: 'Keep the fire alive', i: 'trae', d: 'The fire keeps you safe. Learn to feed it.', trin: [
-    t('Chop down 3 trees', 'Stand by a tree and hold the axe button.', ['trae', 3], 'trae'),
-    t('Put wood on the fire', 'Walk to the fire, tap it and add wood.', ['braend', 1], 'baal') ] },
+    t('Chop down 3 trees', 'Look at a tree up close and hold the axe button.', ['trae', 3], 'trae'),
+    t('Put wood on the fire', 'Walk up to the fire, look at it and add wood.', ['braend', 1], 'baal') ] },
   { id: 'nat1', n: 'Survive the first night', i: 'spyd', d: 'Get a weapon before dark, then stay in the firelight.', trin: [
     t('Pick up scrap', 'Look for scrap on the ground and in huts. A spear needs 2.', ['saml:skrot', 2], 'skrot'),
-    t('Craft an ash spear', 'Tap the workbench. It costs 6 wood and 2 scrap.', ['lav:spyd', 1], 'baenk'),
+    t('Craft an ash spear', 'Look at the workbench and use it. A spear costs 6 wood and 2 scrap.', ['lav:spyd', 1], 'baenk'),
     t('Stay by the fire until dawn', 'The night lasts a minute and a half.', ['nat', 1], 'baal') ] },
   { id: 'sagn1', n: 'Tell your first tale', i: 'sagn', d: 'New experiences give you tales. Each tale makes the winter shorter.', trin: [
     t('Open 2 chests', 'Chests stand in and around the huts.', ['kiste', 2], 'kiste'),
@@ -323,9 +326,9 @@ export const MISSIONER = [
     ['Her barrow lies in the Frostfen. Warm up by the fire first.', 'Play 3 verses on the stones', 'Listen at the barrow, then strike the stones in the same order.', 3, 'proeve:sif']),
   { id: 'bue', n: 'Prepare for the archer', i: 'bue', d: 'You need a bow or a crossbow for Torsten’s trial.', trin: [
     t('Craft a longbow', 'It costs 12 wood and 2 cloth. A crossbow works too.', ['har:fjern', 1], 'baenk'),
-    t('Carry 10 arrows', 'Craft arrows from wood and scrap. A crossbow uses bolts.', ['har:skud', 10], 'baenk') ] },
+    t('Carry 15 arrows', 'An arrow that misses is lost. A crossbow uses bolts.', ['har:skud', 15], 'baenk') ] },
   vagtMission('troels', 'Wake Torsten the Archer', 4, 'pile', 'He shoots alongside you when raiders come.',
-    ['His barrow lies in the Cinderlands. Walk softly, noise wakes the Ashwyrm.', 'Hit 5 bells in 40 seconds', 'The sand starts running when you hit the first bell.', 5, 'proeve:troels']),
+    ['His barrow lies in the Cinderlands. Walk softly, noise wakes the Ashwyrm.', 'Hit 5 bells in 50 seconds', 'The sand starts running when you hit the first bell.', 5, 'proeve:troels']),
   { id: 'bavn', n: 'Light the beacon', i: 'tjaere', kraev: 4, d: 'The strongest fire gives you the best chance on the last night.', trin: [
     t('Raise the fire to level 5', 'Tar barrels burn longest.', ['baal', 5], 'baal') ] },
   { id: 'hjul', n: 'Turn the Winter Wheel', i: 'sagn', d: 'When the Wheel reaches 60, Solstice Night comes.', trin: [
@@ -348,7 +351,7 @@ export const TEKST = {
   undertitel: 'Keep the fire. Tell the night away.',
   indledning: ['The sun went down and never came back.', 'The Murk crept in over the forest, and the four Wardens turned to stone.', 'Only one fire still burns. It is yours.', 'Keep it alive for sixty winter nights. Then the sun will turn.'],
   indledningTo: ['The sun went down and never came back.', 'The Murk crept in over the forest, and the four Wardens turned to stone.', 'Only one fire still burns. It belongs to all of you.', 'Keep it alive for sixty winter nights. Then the sun will turn.'],
-  begynd: [['trae', 'Fell a tree. Hold down the axe button.'], ['baal', 'Carry the wood to the fire and put it on.'], ['spyd', 'Craft an ash spear at the workbench.'], ['nat', 'It is getting dark. Stay in the firelight.'], ['sagn', 'Sit by the fire and tell your first tale.']],
+  begynd: [['trae', 'Look at a tree up close and hold the axe button.'], ['baal', 'Carry the wood to the fire and put it on.'], ['spyd', 'Craft an ash spear at the workbench.'], ['nat', 'It is getting dark. Stay in the firelight.'], ['sagn', 'Sit by the fire and tell your first tale.']],
   sagnFortalt: 'The winter grew {} notches shorter.', dagStart: 'The Winter Wheel stands at {} of 60', baalLavt: 'The fire is about to go out', baalUd: 'The fire has gone out!', mulm: 'The Murk is eating you. The fire does not reach this far yet.', fuldSaek: 'Your pack is full',
   skygge: { helhest: 'Three hoofbeats and a pause. Something is following your trail.', natravn: 'Everything goes quiet. Something is putting out the lights.', lindorm: 'The ground rumbles. Tread softly.', noekken: 'Someone is playing a fiddle out on the water.', gravso: 'There is a light down there. It is breathing.' },
   togt: 'Bone whistles in the woods. They are coming for the embers!', togtSlut: 'The raiders have been driven off.', nede: 'Your partner is down. Help them up!', gnist: 'A spark brought you home. You have {} left.',
@@ -361,7 +364,7 @@ export const TEKST = {
     sif: ['I dreamed the whole song, except for the ending.', 'The bird isn’t evil. It just can’t bear for anything to shine.', 'When there are four of us, we can sing the sun up.'] },
   maren: ['Come closer, I don’t bite. The forest does.', 'If you can’t pay, I have chalk.', 'You owe me, and I have a good memory.'],
   breve: ['Day unknown. The Mare doesn’t follow me, it follows my steps. I walked in a circle, and so did it.', 'Put the lamp far out. Let the bird have it. Better that than the fire.', 'We paid at the Toll Stone. They took the meat and let us sleep.', 'You can read when the Sow is near. You can live when it is far away. Work out the rest yourself.', 'I struck my shield three times, and the music cracked like ice.', 'The ash is still warm. Don’t run. Whatever you do, don’t run.', 'Lightning struck by the big stone. It left something behind that hums.', 'The four sang the sun up every year. This year they only reached the second verse.'],
-  raad: ['Roll through an attack to avoid it. Big animals take longer to strike.', 'Rain washes your footprints away. Snow keeps them.', 'A lit lantern shows the way. For the Hollow Mare, too.', 'Tales of new things shorten the winter. Try something new every day.', 'Stop a fleeing raider, and the fire gets its embers back.', 'Look at the lynx, and it won’t dare to pounce.', 'Eat together by the fire, and food fills you more.'],
+  raad: ['Turn toward the sound. Growls, footsteps and hisses tell you where danger is.', 'Roll through an attack to avoid it. Big animals take longer to strike.', 'Rain washes your footprints away. Snow keeps them.', 'A lit lantern shows the way. For the Hollow Mare, too.', 'Tales of new things shorten the winter. Try something new every day.', 'Stop a fleeing raider, and the fire gets its embers back.', 'Look at the lynx, and it won’t dare to pounce. Turn around now and then.', 'Eat together by the fire, and food fills you more.'],
 };
 
 // Rækkefølge for udbygning. Etape 1 skal være sjov alene, før resten kommer på.

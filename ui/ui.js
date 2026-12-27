@@ -9,6 +9,7 @@ import { lavKort } from './ui-kort.js';
 import { lavTavler, esc } from './ui-tavler.js';
 import { lavByg } from './ui-byg.js';
 import { lavLaas } from './ui-laas.js';
+import { lavVarsel } from './ui-varsel.js';
 import { lavMission } from './ui-mission.js';
 import { lavStart, hentInd, gemInd, hjul, hjulVinkel } from './ui-start.js';
 
@@ -34,7 +35,7 @@ export function lavUI(opt = {}) {
   const D = DATA, V = SIM, doc = document;
   if (!doc.getElementById('gv-stil')) { const st = doc.createElement('style'); st.id = 'gv-stil'; st.textContent = SKRIFT + CSS; doc.head.append(st); }
   const R = doc.createElement('div'); R.className = 'gv'; R.lang = 'en';
-  R.innerHTML = `<div class="gv-hud" hidden><div class="gv-vig"></div><div class="gv-kold"></div><div class="gv-felt"></div>
+  R.innerHTML = `<div class="gv-hud" hidden><div class="gv-vig"></div><div class="gv-kold"></div><div class="gv-felt"></div><div class="gv-varsel" aria-hidden="true"></div><div class="gv-kors" aria-hidden="true" hidden></div>
     <div class="gv-pind"><div class="fod"></div><div class="knop"></div></div>
     <div class="gv-stav skygge"><div class="gv-hjulh"></div><div class="dag tal"></div><div class="gv-doegn"><i></i></div><div class="gv-ild">${svg('flamme', 'inherit')}<span class="nv"></span><div class="spor"><i></i></div><span class="vej tal"></span></div></div>
     <div class="gv-liv skygge"><div class="gv-hp">${svg('hjerte')}<div class="spor"><i class="efter"></i><i class="nu"></i><b class="tal"></b></div></div>
@@ -42,18 +43,18 @@ export function lavUI(opt = {}) {
       <div class="gv-gn"></div><button class="gv-trin" hidden></button><div class="gv-ven"></div></div>
     <div class="gv-hj"><div class="gv-lodret"><button class="gv-lille pa" aria-label="Pause">${svg('pauseikon')}</button><button class="gv-lille sk" aria-label="Pack">${svg('saek')}<div class="fuld"><i></i></div></button></div><button class="gv-mini" aria-label="Map"><canvas></canvas></button></div>
     <button class="gv-knap gv-angrib" aria-label="Chop and strike"><span></span><b class="n tal" hidden></b></button>
-    <button class="gv-knap gv-lys" aria-label="Lantern">${svg('lygte', 'inherit')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
-    <button class="gv-knap gv-vaaben" aria-label="Switch weapon"><span></span></button><button class="gv-knap gv-hel" aria-label="Use bandage"><span></span><b class="n tal"></b></button>
-    <button class="gv-knap gv-spis" aria-label="Eat"><span></span><b class="n tal"></b></button><button class="gv-knap gv-evne" aria-label="Ability">${svg('evne')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
-    <button class="gv-knap gv-lur" aria-label="Blow the Bronze Horn">${svg('lur')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
-    <button class="gv-knap gv-laas" aria-label="Lock on">${svg('laas_paa')}</button><button class="gv-knap gv-rul" aria-label="Dodge roll">${svg('rul')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button><div class="gv-sigte" hidden><b></b><div class="spor"><i></i></div></div>
+    <button class="gv-knap gv-lys" data-t="F" aria-label="Lantern">${svg('lygte', 'inherit')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
+    <button class="gv-knap gv-vaaben" data-t="Q" aria-label="Switch weapon"><span></span></button><button class="gv-knap gv-hel" data-t="2" aria-label="Use bandage"><span></span><b class="n tal"></b></button>
+    <button class="gv-knap gv-spis" data-t="1" aria-label="Eat"><span></span><b class="n tal"></b></button><button class="gv-knap gv-evne" data-t="R" aria-label="Ability">${svg('evne')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
+    <button class="gv-knap gv-lur" data-t="B" aria-label="Blow the Bronze Horn">${svg('lur')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button>
+    <button class="gv-knap gv-laas" data-t="X" aria-label="Lock on">${svg('laas_paa')}</button><button class="gv-knap gv-rul" data-t="C" aria-label="Dodge roll">${svg('rul')}<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg></button><div class="gv-sigte" hidden><b></b><div class="spor"><i></i></div></div>
     <div class="gv-brug"><button class="br"></button></div><div class="gv-faa"></div>
     <div class="gv-maerke" hidden><div>${svg('flamme')}</div><span class="tal skygge"></span></div><div class="gv-lyt" hidden>${svg('oere')}<div class="t"></div><div class="spor"><i></i></div></div><div class="gv-sagn" hidden><p></p><div class="spor"><i></i></div></div>
     <div class="gv-byg" hidden><p class="gv-bygt" role="status"></p><button data-b="nej">${svg('kryds')}Cancel</button><button data-b="drej">${svg('drej')}Turn</button><button data-b="ja" class="ja">${svg('flueben')}Place</button></div>
     <div class="gv-nede" hidden><h2></h2><div class="tid tal"></div><p></p></div></div>
     <div class="gv-start" hidden></div><div class="gv-slor" hidden></div><div class="gv-beskeder" role="status"></div>`;
   rod.append(R);
-  const q = s => R.querySelector(s), E = { hud: q('.gv-hud'), felt: q('.gv-felt'), pind: q('.gv-pind'), knop: q('.knop'), vig: q('.gv-vig'), kold: q('.gv-kold'), hjul: q('.gv-hjulh'), dag: q('.gv-stav .dag'), doegn: q('.gv-doegn i'), ild: q('.gv-ild'), nv: q('.gv-ild .nv'), ildb: q('.gv-ild .spor i'), vej: q('.gv-ild .vej'), hp: q('.gv-hp'), hpn: q('.gv-hp .nu'), hpe: q('.gv-hp .efter'), hpt: q('.gv-hp b'), gn: q('.gv-gn'), ven: q('.gv-ven'), mini: q('.gv-mini canvas'), fuld: q('.gv-lille .fuld i'), angrib: q('.gv-angrib'), lys: q('.gv-lys'), vaaben: q('.gv-vaaben'), hel: q('.gv-hel'), spis: q('.gv-spis'), evne: q('.gv-evne'), lur: q('.gv-lur'), laas: q('.gv-laas'), rul: q('.gv-rul'), maal: q('.gv-sigte'), brug: q('.gv-brug'), br: q('.br'), faa: q('.gv-faa'), lyt: q('.gv-lyt'), sagn: q('.gv-sagn'), byg: q('.gv-byg'), bygt: q('.gv-bygt'), nede: q('.gv-nede'), start: q('.gv-start'), slor: q('.gv-slor'), besk: q('.gv-beskeder'), trin: q('.gv-trin') };
+  const q = s => R.querySelector(s), E = { hud: q('.gv-hud'), felt: q('.gv-felt'), pind: q('.gv-pind'), knop: q('.knop'), vig: q('.gv-vig'), kold: q('.gv-kold'), hjul: q('.gv-hjulh'), dag: q('.gv-stav .dag'), doegn: q('.gv-doegn i'), ild: q('.gv-ild'), nv: q('.gv-ild .nv'), ildb: q('.gv-ild .spor i'), vej: q('.gv-ild .vej'), hp: q('.gv-hp'), hpn: q('.gv-hp .nu'), hpe: q('.gv-hp .efter'), hpt: q('.gv-hp b'), gn: q('.gv-gn'), ven: q('.gv-ven'), mini: q('.gv-mini canvas'), fuld: q('.gv-lille .fuld i'), angrib: q('.gv-angrib'), lys: q('.gv-lys'), vaaben: q('.gv-vaaben'), hel: q('.gv-hel'), spis: q('.gv-spis'), evne: q('.gv-evne'), lur: q('.gv-lur'), laas: q('.gv-laas'), rul: q('.gv-rul'), maal: q('.gv-sigte'), kors: q('.gv-kors'), varsel: q('.gv-varsel'), brug: q('.gv-brug'), br: q('.br'), faa: q('.gv-faa'), lyt: q('.gv-lyt'), sagn: q('.gv-sagn'), byg: q('.gv-byg'), bygt: q('.gv-bygt'), nede: q('.gv-nede'), start: q('.gv-start'), slor: q('.gv-slor'), besk: q('.gv-beskeder'), trin: q('.gv-trin') };
 
   // Skriver kun til siden, når noget er ændret. Det holder spillet glat på telefonen.
   const sidst = new WeakMap(), gl = (el, k, v) => { let m = sidst.get(el); if (!m) sidst.set(el, m = {}); if (m[k] === v) return false; m[k] = v; return true; };
@@ -61,9 +62,9 @@ export function lavUI(opt = {}) {
   const bred = (el, v) => { v = cl(v, 0, 1).toFixed(3); gl(el, 'b', v) && (el.style.transform = `scaleX(${v})`); }, klar = (el, v) => { v = v.toFixed(2); gl(el, 'o', v) && (el.style.opacity = v); }, ring = (el, v) => { v = Math.round(cl(v, 0, 1) * 100); gl(el, 'r', v) && (el.querySelector('.ring circle').style.strokeDashoffset = 100 - v); };
 
   const C = { D, V, M: null, ind: hentInd(), meta: meta || { rav: 0, kl: {}, ejet: Object.keys(D.KLASSER).filter(k => !D.KLASSER[k].pris), bed: {}, opg: null }, start, net: { tilstand: 'alene' }, tilstand: { arg: {} }, eget: forsidebillede, platform: opt.platform || 'claude', iSpil: false, sammen: false };
-  let tavle = null, ts = 1, ks = 1, yaw = 0, vedSlut = null, peger = false, tegnT = 0, hudT = 1, kortSe = null, hpFoer = null, holder = false, introF = null, slutVist = false, venteTegn = false;
-  const T = C.tilstand, touch = lavTouch({ felt: E.felt, pind: E.pind, knop: E.knop, angreb: E.angrib, kan: () => C.iSpil && !tavle && !introF, venstre: () => C.ind.venstre, skala: () => ks, foelsom: () => C.ind.foelsom, vendY: () => C.ind.vendY, autoLoeb: () => C.ind.autoLoeb, foelg: () => C.ind.foelg, sigt: () => C.M ? bygger.sigt(C.M.S.p) : 0, vedKig: () => bygger.kiggede(), vedTast, maal: () => laas.sigt(), vedStroeg: h => laas.skift(h), vedTryk: (x, y) => { if (C.M && !bygger.nu) laas.tryk(x, y); } });
-  const lydNu = n => { try { typeof lyd === 'function' ? lyd(n) : lyd?.spil?.(n); } catch {} }, klik = () => lydNu('klik'), bygger = lavByg({ D, lyd: n => lydNu(n) }), laas = lavLaas({ D, el: E.maal, lyd: n => lydNu(n), besked: m => besked(m) });
+  let tavle = null, ts = 1, ks = 1, yaw = 0, pitch = 0, vedSlut = null, peger = false, tegnT = 0, hudT = 1, kortSe = null, hpFoer = null, holder = false, introF = null, slutVist = false, venteTegn = false;
+  const T = C.tilstand, touch = lavTouch({ felt: E.felt, pind: E.pind, knop: E.knop, angreb: E.angrib, kan: () => C.iSpil && !tavle && !introF, venstre: () => C.ind.venstre, skala: () => ks, foelsom: () => C.ind.foelsom, vendY: () => C.ind.vendY, autoLoeb: () => C.ind.autoLoeb, musFart: () => C.ind.mus, vedMus, vedHjul, vedTabt, vedFang: f => { R.classList.toggle('fanget', f); }, sigt: () => C.M ? bygger.sigt(C.M.S.p) : null, vedKig: () => bygger.kiggede(), vedTast, maal: () => laas.sigt(), vedStroeg: h => laas.skift(h), vedTryk: (x, y) => { if (C.M && !bygger.nu) laas.tryk(x, y); } });
+  const lydNu = n => { try { typeof lyd === 'function' ? lyd(n) : lyd?.spil?.(n); } catch {} }, klik = () => lydNu('klik'), bygger = lavByg({ D, lyd: n => lydNu(n) }), laas = lavLaas({ D, el: E.maal, lyd: n => lydNu(n), besked: m => besked(m) }), varsel = lavVarsel({ kors: E.kors, felt: E.varsel });
 
   // ---------- handlinger ----------
   C.kald = (navn, ...a) => { if (!C.M && !handling) return; try { return handling ? handling(navn, ...a) : C.M.gor[navn]?.(...a); } catch (e) { console.warn('handling', navn, e); } };
@@ -90,10 +91,22 @@ export function lavUI(opt = {}) {
     '.br': () => { const n = C.M?.naer(); if (n?.hold) hold(true); else brug(); }, '[data-b=nej]': () => { bygger.stop(); hudT = 1; }, '[data-b=drej]': drejByg, '[data-b=ja]': saetNed,
   };
   for (const s in knapper) { const el = q(s); el.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button) return; el.classList.add('nede'); if (C.iSpil && !tavle) knapper[s](); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, () => { el.classList.remove('nede'); if (s === '.br') hold(false); }); el.addEventListener('click', e => { if (e.detail === 0 && C.iSpil && !tavle) { knapper[s](); if (s === '.br' && holder) setTimeout(() => hold(false), 4200); } }); }
+  // Mus: venstre slår (sætter, når man bygger), højre låser på en fjende (drejer, når man bygger), hjulet skifter våben. Giver true, når knappen er brugt.
+  function vedMus(b, ned) {
+    if (!C.iSpil || tavle || introF) return true; if (bygger.nu) { if (ned && b === 0) saetNed(); if (ned && b === 2) drejByg(); return true; }
+    if (b === 2) { if (ned && D.REDSKAB[C.M.S.p.vaaben]?.slags === 'fjern') { laas.knap(); hudT = 1; } return true; } return b !== 0;
+  }
+  function vedHjul() { if (C.iSpil && !tavle && !introF) bygger.nu ? drejByg() : skiftVaaben(); }
+  // Escape slipper musen, før siden selv får tasten. Så åbner pausen her, og tasten bagefter må ikke lukke den igen.
+  let tabtT = -1e9; function vedTabt() { tabtT = performance.now(); if (!C.iSpil || tavle || introF || slutVist) return; if (bygger.nu) bygger.stop(); else aabn('pause'); }
+  // Kun den, der spiller med mus, får musen fanget igen, når en tavle lukkes.
+  let medMus = false; addEventListener('pointerdown', e => { if (medMus !== (e.pointerType === 'mouse')) R.classList.toggle('mus', medMus = !medMus); }, true);
+  function fangIgen() { if (medMus && C.iSpil && !tavle && !introF && !slutVist && !touch.naegtet) touch.fang(); }
   function vedTast(kode) {
+    if (kode === 'Escape' && performance.now() - tabtT < 300) return true;
     if (introF) { if (['Escape', 'Enter', 'Space'].includes(kode)) introSlut(); return true; }
     if (tavle) { if (kode === 'Escape') { luk(); return true; } return false; } if (!C.iSpil) return false;
-    const f = { KeyE: () => brug(), KeyF: () => C.kald('lys'), KeyQ: skiftVaaben, KeyH: () => C.kald('hurtigHel'), KeyI: () => aabn('saek'), KeyM: () => aabn('kort'), KeyX: () => { if (D.REDSKAB[C.M.S.p.vaaben]?.slags === 'fjern') laas.knap(); }, KeyC: () => C.M.gor.rul && rul(), KeyJ: () => aabn('mission'), Escape: () => bygger.nu ? bygger.stop() : aabn('pause'), KeyR: () => bygger.nu && drejByg(), Enter: () => bygger.nu && saetNed() }[kode]; if (f) { f(); return true; } return false;
+    const f = { KeyE: () => brug(), KeyF: () => C.kald('lys'), KeyQ: skiftVaaben, KeyH: () => C.kald('hurtigHel'), KeyI: () => aabn('saek'), KeyM: () => aabn('kort'), KeyX: () => { if (D.REDSKAB[C.M.S.p.vaaben]?.slags === 'fjern') laas.knap(); }, KeyC: () => C.M.gor.rul && rul(), KeyJ: () => aabn('mission'), Escape: () => bygger.nu ? bygger.stop() : aabn('pause'), KeyR: () => bygger.nu ? drejByg() : C.kald('evne'), KeyB: () => C.M.S.p.red.includes('lur') && C.kald('lur'), Digit1: knapper['.gv-spis'], Digit2: () => C.kald('hurtigHel'), Enter: () => bygger.nu && saetNed() }[kode]; if (f) { f(); return true; } return false;
   }
 
   // ---------- byggeri ----------
@@ -102,8 +115,8 @@ export function lavUI(opt = {}) {
   function drejByg() { bygger.drej(); hudT = 1; klik(); }
 
   // ---------- tavler ----------
-  function aabn(n, arg = {}) { hold(false); touch.slipAlt(); bygger.stop(); klik(); const foer = tavle; tavle = n; Object.assign(T, { arg, fane: arg.fane || null, valgt: null, antal: null, sikker: null, gem: null, kopi: false, orden: null }); if (n !== foer && !(foer === 'kald' && n === 'ven')) T.fejl = ''; if (n === 'fisk') GOER.kast(); if (n === 'kort') kortSe = null; tegnTavle(true); if (foer !== n) { sidst.delete(E.slor); const k = E.slor.querySelector('.gv-krop'); if (k) k.scrollTop = 0; } }
-  function luk() { if (!tavle) return; tavle = null; vis_(E.slor, false); E.slor.innerHTML = ''; tegnForside(); }
+  function aabn(n, arg = {}) { hold(false); touch.slipAlt(); touch.frigiv(); bygger.stop(); klik(); const foer = tavle; tavle = n; Object.assign(T, { arg, fane: arg.fane || null, valgt: null, antal: null, sikker: null, gem: null, kopi: false, orden: null }); if (n !== foer && !(foer === 'kald' && n === 'ven')) T.fejl = ''; if (n === 'fisk') GOER.kast(); if (n === 'kort') kortSe = null; tegnTavle(true); if (foer !== n) { sidst.delete(E.slor); const k = E.slor.querySelector('.gv-krop'); if (k) k.scrollTop = 0; } }
+  function luk() { if (!tavle) return; tavle = null; vis_(E.slor, false); E.slor.innerHTML = ''; tegnForside(); fangIgen(); }
   C.tegnTavle = tegnTavle; C.tegnForside = tegnForside;
   function tegnTavle(ny) {
     if (!tavle) return; if (peger && !ny) { venteTegn = true; return; } const t = TAVLE[tavle]?.(); if (!t) return luk(); vis_(E.slor, true);
@@ -152,11 +165,11 @@ export function lavUI(opt = {}) {
   }
   function intro(linjer, efter) {
     if (!linjer?.length || C.ind.setIntro) return efter?.(); C.indstil('setIntro', true); const d = doc.createElement('div'); d.className = 'gv-intro'; d.innerHTML = linjer.map((l, i) => `<p style="animation-delay:${.2 + i * 1.7}s">${esc(l)}</p>`).join('') + '<button class="kp to videre">Light the fire</button>'; R.append(d);
-    introF = () => { d.remove(); introF = null; efter?.(); }; d.addEventListener('click', introSlut); d.querySelector('button').focus();
+    introF = () => { d.remove(); introF = null; efter?.(); fangIgen(); }; d.addEventListener('click', introSlut); d.querySelector('button').focus();
   }
   function introSlut() { introF?.(); }
   function slut(o) {
-    R.querySelectorAll('.gv-slut').forEach(e => e.remove()); slutVist = !!o; if (!o) return; R.querySelector('.gv-dag')?.remove(); E.trin.hidden = true; for (const p of [...E.besk.children]) p.remove(); luk(); touch.slipAlt(); bygger.stop(); const d = doc.createElement('div'); d.className = 'gv-slut' + (o.sejr ? ' sejr' : ''); const kn = (t, h, k = '') => `<button class="kp ${k}" data-h="${h}" data-a="[]">${t}</button>`, S = C.M?.S, sted = S ? D.HJUL ? `The wheel reached ${S.dag} of ${D.MAAL}. You survived ${S.naetter} ${S.naetter === 1 ? 'night' : 'nights'}.` : `You reached day ${S.dag}.` : '';
+    R.querySelectorAll('.gv-slut').forEach(e => e.remove()); slutVist = !!o; if (!o) return; R.querySelector('.gv-dag')?.remove(); E.trin.hidden = true; for (const p of [...E.besk.children]) p.remove(); luk(); touch.slipAlt(); touch.frigiv(); bygger.stop(); const d = doc.createElement('div'); d.className = 'gv-slut' + (o.sejr ? ' sejr' : ''); const kn = (t, h, k = '') => `<button class="kp ${k}" data-h="${h}" data-a="[]">${t}</button>`, S = C.M?.S, sted = S ? D.HJUL ? `The wheel reached ${S.dag} of ${D.MAAL}. You survived ${S.naetter} ${S.naetter === 1 ? 'night' : 'nights'}.` : `You reached day ${S.dag}.` : '';
     const TX = D.TEKST?.doed, nk = String(o.kilde || '').toLowerCase(), noegle = TX && (Object.keys(TX).find(k => k === nk || nk.startsWith(k) || (D.DYR[k]?.n || '').toLowerCase() === nk) || (/raider|captain|røver/.test(nk) ? 'roever' : 'andet'));
     d.innerHTML = o.sejr ? `<h2>The sun turns</h2>${(D.TEKST?.sejr || ['You kept the fire alive all winter.']).map(l => `<p>${esc(l)}</p>`).join('')}<p><b>${sted}</b></p><div class="gv-kn" style="justify-content:center">${kn('Stay by the fire', 'videre')}${kn('Start screen', 'hjem', 'to')}</div>`
       : `<h2>The fire went out</h2><p>${esc(TX ? TX[noegle] : `You were taken by ${o.kilde || 'the dark'}.`)}</p><p><b>${sted}</b></p>${o.rav ? `<p style="display:flex;gap:6px;align-items:center">${svg('rav')}<b>+${o.rav} amber</b></p>` : ''}<div class="gv-kn" style="justify-content:center">${C.net.vaert === false ? '' : kn('Try again', 'igen')}${kn('Start screen', 'hjem', 'to')}</div>`; R.append(d);
@@ -165,10 +178,11 @@ export function lavUI(opt = {}) {
   // ---------- hver frame ----------
   function tegn(M, dt, o = {}) {
     if (!M) return;
-    C.M = M; if (o.yaw !== undefined) yaw = o.yaw; const S = M.S, P = S.p, ande = (S.spillere || o.venner || []).filter(p => p.id !== M.mig && !p.vaek); C.sammen = !!ande.length || C.net.vaert === false; touch.opdater(); if (!C.iSpil) return; const nede = P.nede > 0, ude = !!P.ude;
-    if (touch.ind.angrib && P.cd <= 0 && !tavle && !bygger.nu && !nede && !ude) { const s = laas.skud(); if (s) C.kald('angrib', ...s); }
+    C.M = M; if (o.yaw !== undefined) yaw = o.yaw; if (o.pitch !== undefined) pitch = o.pitch; const S = M.S, P = S.p, ande = (S.spillere || o.venner || []).filter(p => p.id !== M.mig && !p.vaek); C.sammen = !!ande.length || C.net.vaert === false; touch.opdater(); if (!C.iSpil) return; const nede = P.nede > 0, ude = !!P.ude;
+    if (touch.vilSlaa() && P.cd <= 0 && !tavle && !bygger.nu && !nede && !ude) { touch.slog(); const s = laas.skud(); if (s) C.kald('angrib', ...s); }
     laas.opdater(M, dt, yaw, o.skaerm, !bygger.nu && !S.slut);
-    if (bygger.nu) bygger.opdater(M, yaw); const byg = bygger.nu;
+    varsel.opdater(M, dt, yaw, !tavle && !nede && !ude && !S.slut);
+    if (bygger.nu) bygger.opdater(M, yaw, pitch); const byg = bygger.nu;
     mis.tegn(M, dt, yaw, o.skaerm, !!tavle || nede || ude || !!S.slut || slutVist || !!byg || !!R.querySelector('.gv-dag'));
     // Målere, knapper og kort følger med ti gange i sekundet. Kun stik, hug, byggeri og missionens pil skal med i hver frame.
     hudT += dt; if (hudT < .1 && tavle !== 'fisk' && tavle !== 'kort') return; dt = hudT; hudT = 0;
@@ -190,6 +204,8 @@ export function lavUI(opt = {}) {
     const fj = W?.slags === 'fjern'; vis_(E.laas, kamp && fj); if (fj) { const til = laas.id !== null; kl(E.laas, 'til', til); kl(E.laas, 'fast', !til && !laas.klar()); if (gl(E.laas, 'al', til)) E.laas.setAttribute('aria-label', til ? 'Let go of target' : 'Lock on'); }
     vis_(E.rul, kamp && !!M.gor.rul); if (M.gor.rul) { const r = D.SPILLER.rul || {}; ring(E.rul, 1 - (P.rulCd || 0) / (r.pause || 1)); kl(E.rul, 'fast', P.ud < (r.ud || 0)); }
     const n = kamp && !tavle ? M.naer() : null; vis_(E.br, !!n); if (n) { const ik = n.t === 'saml' && D.TING[n.q?.k] ? ikon(D, n.q.k) : svg(KONTEKST[n.t] || 'haand'); const ho = n.hold && P.loefter > 0 ? `background:linear-gradient(90deg,#9cc05a ${Math.round(P.loefter * 100)}%,#f2c14e 0)` : ''; html(E.br, `${ik}<span>${esc(n.hold ? 'Hold: ' + n.m : n.m)}</span>`); if (gl(E.br, 'ho', ho)) E.br.style.cssText = ho; } else if (holder) hold(false);
+    kl(R, 'traek', touch.naegtet);
+    varsel.kors(M, kamp && !tavle && !slutVist && !introF && laas.id === null, !!n);
     // farer, der skal mærkes i fingrene
     let lyt = null; const nok = S.dyr.find(m => m.k === 'noekken' && (!m.maal || m.maal === P.id) && Math.hypot(m.x - P.x, m.z - P.z) < (D.SKYGGER?.noekken?.r || 26)); const ravn = !D.SKYGGER && S.dyr.find(m => m.k === 'natravn' && m.st !== 'jag' && m.op !== undefined);
     if (ravn) lyt = ['Stand still', ravn.op / 100]; else if (P.goer && P.goer.k !== 'sagn' && !holder) lyt = [P.goer.m + '. Stand still.', P.goer.t / P.goer.maks]; else if (P.uro > 12) lyt = [P.uro > 60 ? 'The ground rumbles. Tread softly.' : 'Tread softly', P.uro / 100]; else if (nok && D.SKYGGER) { const v = yaw - Math.atan2(nok.x - P.x, nok.z - P.z), rel = Math.atan2(Math.sin(v), Math.cos(v)); lyt = [`The music pulls you ${Math.abs(rel) < .8 ? 'forward' : Math.abs(rel) > 2.3 ? 'backward' : rel > 0 ? 'to the right' : 'to the left'}`, null]; }
@@ -209,6 +225,7 @@ export function lavUI(opt = {}) {
   function haendelser(ev) {
     for (const e of ev || []) { if (e.kun && C.M && e.kun !== C.M.mig) continue;
       if (e.t === 'mission') mis.faerdig(e); else if (e.t === 'besked') besked(e.m, e.slem); else if (e.t === 'faa') faa(e.k, e.n); else if (e.t === 'daggry') { if (C.M && C.iSpil) daggry(e); } else if (e.t === 'doed') { vedSlut = e; slut(e); } else if (e.t === 'brev') besked('An old letter: ' + e.tekst); else if (e.t === 'sejr') slut({ sejr: 1 });
+      else if (e.t === 'bagfra') varsel.bagfra(e);
       else if (e.t === 'undveg') { E.rul.querySelector('.undv')?.remove(); const u = doc.createElement('span'); u.className = 'undv'; u.textContent = 'Dodged'; u.addEventListener('animationend', () => u.remove()); E.rul.append(u); }
       else if (e.t === 'gnist') besked(D.TEKST?.gnist ? D.TEKST.gnist.replace('{}', e.tilbage ?? C.M?.S.gnister ?? 0) : `You wake by the fire. Sparks left: ${e.tilbage}`); }
   }
@@ -216,7 +233,7 @@ export function lavUI(opt = {}) {
   // ---------- skærme ----------
   function tegnForside() { if (!C.iSpil) html(E.start, sta.forside()); }
   function vis(s) {
-    C.iSpil = s === 'spil'; hudT = 1; if (C.iSpil) { slutVist = false; vedSlut = null; hpFoer = null; sidst.delete(E.hjul); E.hjul.innerHTML = ''; } else { bygger.stop(); laas.slip(); hold(false); }
+    C.iSpil = s === 'spil'; hudT = 1; if (C.iSpil) { slutVist = false; vedSlut = null; hpFoer = null; sidst.delete(E.hjul); E.hjul.innerHTML = ''; } else { bygger.stop(); laas.slip(); varsel.ryd(); hold(false); touch.frigiv(); }
     R.querySelectorAll('.gv-slut,.gv-dag').forEach(e => e.remove()); slutVist = false; luk(); touch.slipAlt(); E.hud.hidden = !C.iSpil; sidst.delete(E.hud); E.start.hidden = C.iSpil; E.start.classList.toggle('klar', !forsidebillede); E.trin.hidden = true; sidst.delete(E.start); tegnForside(); placer();
   }
   if (!C.ind.navn && opt.opt?.navn) C.ind.navn = opt.opt.navn;
@@ -227,7 +244,7 @@ export function lavUI(opt = {}) {
     // Stikket omsat til verdensretning: giv det direkte til M.bevaeg / M.trin
     retning(y = yaw) { touch.opdater(); const { x, y: ned, loeb } = touch.ind, f = -ned; if (tavle || introF) return { x: 0, z: 0, loeb: false, a: y }; const s = Math.sin(y), c = Math.cos(y); return { x: s * f - c * x, z: c * f + s * x, loeb, a: y }; },
     netstatus(n) { const foer = C.net.tilstand; C.net = { ...C.net, ...n, fejl: n.fejl || '' }; if (n.tilstand === 'alene') { C.net.kode = null; C.net.vaert = undefined; } if (n.tilstand === 'afbrudt' && foer !== 'afbrudt') besked(n.fejl || 'You lost the connection to your friend', 1); tegnTavle(); },
-    get byg() { return bygger.nu; }, get laas() { return laas.id; }, get pause() { return !C.sammen && (tavle === 'pause' || tavle === 'valg' || tavle === 'hjaelp' || tavle === 'ven' || !!introF); }, get aaben() { return tavle; }, get indstillinger() { return { ...C.ind }; },
+    get byg() { return bygger.nu; }, get laas() { return laas.id; }, frigivMus: () => touch.frigiv(), get pause() { return !C.sammen && (tavle === 'pause' || tavle === 'valg' || tavle === 'hjaelp' || tavle === 'ven' || !!introF); }, get aaben() { return tavle; }, get indstillinger() { return { ...C.ind }; },
     tilMenu() { vis('start'); }, menuOpdater(o) { if (o && 'gemt' in o) start.saetGemt?.(o.gemt); tegnForside(); if (!C.iSpil) tegnTavle(); },
     saetMeta(m) { C.meta = m; tegnForside(); tegnTavle(); },
     fjern() { touch.fjern(); ro.disconnect(); removeEventListener('pointerup', slipP); removeEventListener('pointercancel', slipP); R.remove(); },
