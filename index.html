@@ -16,6 +16,10 @@
 <link rel="apple-touch-icon" sizes="167x167" href="grafik/ikon/ikon-167.png">
 <link rel="apple-touch-icon" sizes="152x152" href="grafik/ikon/ikon-152.png">
 <link rel="icon" type="image/png" href="grafik/ikon/ikon-32.png">
+<!-- iOS giver en app på hjemmeskærmen en flade, der er en statuslinje for lav, når dokumentet er lavere end skærmen (WebKit 301108). Derfor skal dokumentet selv fylde hele skærmen. -->
+<style>
+@media (display-mode:standalone),(display-mode:fullscreen){html:root,html:root>body{height:100vh}html:root{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
+</style>
 <!-- 3D-biblioteket ligger sammen med spillet, så det ikke hentes udefra -->
 <script type="importmap">{"imports":{"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js":"./three/three.module.min.js"}}</script>
 <style>
