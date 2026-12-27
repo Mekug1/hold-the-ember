@@ -26,6 +26,7 @@ function skov() { // silhuet til forsiden: tre lag graner, fire stenvagter og é
 
 export function lavStart(C) {
   const { D } = C, T = C.tilstand, S = C.start, ind = C.ind;
+  const web = C.platform === 'web', G = () => T.gem ||= { ind: '', kode: '' };
   const niveau = k => { const x = C.meta.kl?.[k] || 0, q = D.KLASSER[k].krav; return x >= q[1] ? 3 : x >= q[0] ? 2 : 1; };
   const gemt = () => { try { return S.harGemt?.() || null; } catch { return null; } };
   const sted = g => D.HJUL ? `Notch ${g.dag} of ${D.MAAL}` : `Day ${g.dag}`;
@@ -40,6 +41,22 @@ export function lavStart(C) {
   const valg = (n, k, l) => `<div class="gv-stil"><span>${n}</span><div class="gv-valg" role="group" aria-label="${n}">${l.map(([v, t]) => `<button class="${ind[k] === v ? 'til' : ''}" data-h="indstil" data-a="${esc(JSON.stringify([k, v]))}" aria-pressed="${ind[k] === v}">${t}</button>`).join('')}</div></div>`;
   const janej = [[false, 'Off'], [true, 'On']];
 
+  // Flyt et gemt spil: Claude-siden kopierer, spillets egen adresse henter ind. Gruppen vises kun, når main.js kan det.
+  function flytGem() {
+    const g = G(), fejl = t => t ? `<p class="gv-fejl" role="alert">${esc(t)}</p>` : '', ok = t => t ? `<p class="gv-note" role="status"><b>${esc(t)}</b></p>` : ''; let r = '';
+    if (!web && S.eksporterGem) r += `<h3 class="gv-h3">Your save</h3><p class="gv-note">Copy your progress to move it to another address.</p><div class="gv-kn">${kp(g.kopi ? 'Copied' : 'Copy save', 'kopiGem', [], { k: 'to' })}</div>${fejl(g.fejl)}`
+      + (g.ud ? `<p class="gv-note">Tap Copy save once more. If that doesn’t work, select all the text here and copy it.</p><textarea class="gv-ind gem" data-s="gemUd" readonly aria-label="Your save as text">${esc(g.ud)}</textarea>` : '');
+    if (web && S.importerGem && !C.iSpil) { const n = gemt(); r += `<h3 class="gv-h3">Your save</h3><p class="gv-note">Paste a save you copied from the game on Claude.</p><div class="gv-indsaet"><input class="gv-ind" data-s="gem" aria-label="Paste your save" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Paste your save" value="${esc(g.ind)}">${T.sikker === 'hentGem' ? '' : kp(g.vent ? 'Loading' : 'Load', 'hentGem', [], { fra: g.vent })}</div>`
+      + (T.sikker === 'hentGem' ? `<p class="gv-note">This replaces ${n ? `your saved game (${sted(n).toLowerCase()}), callings and amber` : 'your callings and amber'} on this device.</p><div class="gv-kn">${kp('Replace', 'hentGemJa', [], { k: 'fare' })}${kp('Cancel', 'spoerg', [null], { k: 'to' })}</div>` : '') + fejl(g.fejl) + ok(g.ok); }
+    if (web && S.laasOp) r += `<h3 class="gv-h3">Test menu</h3>` + (C.oplaast ? ok('The test menu is on.') : `<div class="gv-indsaet"><input class="gv-ind" data-s="laas" aria-label="Test menu code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Code" value="${esc(g.kode)}">${kp('Unlock', 'laasOp', [], { k: 'to', fra: g.venter })}</div>${fejl(g.laasFejl)}`);
+    return r;
+  }
+  // Skal kaldes direkte fra trykket. Safari kræver, at udklipsholderen får løftet om teksten med det samme.
+  async function kopier(tekst) {
+    if (window.ClipboardItem && navigator.clipboard?.write) { const b = tekst.then(t => new Blob([t], { type: 'text/plain' })); b.catch(() => {}); return navigator.clipboard.write([new ClipboardItem({ 'text/plain': b })]); }
+    return navigator.clipboard.writeText(await tekst);
+  }
+
   const TAVLE = {
     kald() {
       const v = T.kald || ind.klasse, K = D.KLASSER[v] || Object.values(D.KLASSER)[0], ejer = C.meta.ejet.includes(v), til = T.arg.til, g = til === 'nyt' && gemt(), lv = niveau(v), x = C.meta.kl?.[v] || 0;
@@ -49,7 +66,7 @@ export function lavStart(C) {
     },
     ven() {
       const n = C.net, t = n.tilstand, K = D.KLASSER[ind.klasse] || D.KLASSER.vandrer, fejl = T.fejl || n.fejl ? `<p class="gv-fejl" role="alert" style="margin-top:.7em!important">${esc(T.fejl || n.fejl)}</p>` : '';
-      if (t === 'utilgaengelig') return { titel: 'Play with a friend', lav: 1, krop: `<p>${esc(n.fejl || 'You can’t play together right now.')}</p><p style="margin-top:.6em!important;color:#c5cfc0">You both need to be signed in and have access to this page. You can still play alone.</p>`, bund: `<div class="om"></div>${kp('Play alone', 'aabn', ['kald', { til: 'nyt' }])}` };
+      if (t === 'utilgaengelig') return { titel: 'Play with a friend', lav: 1, krop: `<p>${esc(n.fejl || 'You can’t play together right now.')}</p><p style="margin-top:.6em!important;color:#c5cfc0">${web ? 'Check that you are online, then try again.' : 'You both need to be signed in and have access to this page.'} You can still play alone.</p>`, bund: `<div class="om"></div>${kp('Play alone', 'aabn', ['kald', { til: 'nyt' }])}` };
       if (T.vent) return { titel: 'Play with a friend', lav: 1, krop: `<p class="gv-tom">${T.vent}</p>`, bund: `<div class="om"></div>${kp('Cancel', 'forlad', [], { k: 'to' })}` };
       if (n.kode && n.vaert !== false && ['venter', 'forbundet'].includes(t)) return { titel: 'Play with a friend', lav: 1, krop: `<div class="gv-spil" style="min-height:0"><p>Ask your friend to open the game, tap Play with a friend and type this code.</p><div class="gv-kode" aria-label="Code ${esc([...n.kode].join(' '))}">${esc(n.kode)}</div><div class="gv-kn">${kp(T.kopi ? 'Copied' : 'Share code', 'delKode', [], { k: 'to' })}</div>
         <p role="status"><b>${n.venner?.length ? esc(n.venner.map(v => v.navn).join(' and ')) + (n.venner.length > 1 ? ' have joined' : ' has joined') : 'Waiting for your friend'}</b></p></div>`, bund: `<div class="om"><span>${C.iSpil ? 'The code works for as long as you play.' : 'Your friend can also join later.'}</span></div><div class="kn">${kp('Close room', 'forlad', [], { k: 'to' })}${C.iSpil ? kp('Back to game', 'luk') : kp('Light the fire', 'sammen', [], { i: 'flamme' })}</div>` };
@@ -64,7 +81,7 @@ export function lavStart(C) {
     },
     valg() {
       return { titel: 'Settings', krop: `<h3 class="gv-h3">Controls</h3>${skyder('Look speed', 'foelsom', .4, 2.2, .1)}${valg('Camera follows you', 'foelg', janej)}${valg('Invert up and down', 'vendY', janej)}${valg('Move with', 'venstre', [[false, 'Left thumb'], [true, 'Right thumb']])}${valg('Buttons', 'knap', [[.86, 'Small'], [1, 'Medium'], [1.16, 'Large']])}${valg('Always run', 'autoLoeb', janej)}
-        <h3 class="gv-h3">Sound</h3>${skyder('Music', 'musik', 0, 1, .05)}${skyder('Effects', 'effekter', 0, 1, .05)}<h3 class="gv-h3">Picture</h3>${valg('Graphics', 'grafik', [['auto', 'Auto'], ['telefon', 'Phone'], ['ipad', 'iPad'], ['pc', 'PC']])}<p class="gv-note">Auto picks what suits your device. Phone runs smoothest and saves battery. PC looks best and needs the most power.</p>${valg('Screen shake', 'rystelser', janej)}` };
+        <h3 class="gv-h3">Sound</h3>${skyder('Music', 'musik', 0, 1, .05)}${skyder('Effects', 'effekter', 0, 1, .05)}<h3 class="gv-h3">Picture</h3>${valg('Graphics', 'grafik', [['auto', 'Auto'], ['telefon', 'Phone'], ['ipad', 'iPad'], ['pc', 'PC']])}<p class="gv-note">Auto picks what suits your device. Phone runs smoothest and saves battery. PC looks best and needs the most power.</p>${valg('Screen shake', 'rystelser', janej)}${flytGem()}` };
     },
     hjaelp() {
       const r = (i, n, t) => `<div class="gv-raek">${svg(i)}<div class="m"><b>${n}</b><p>${t}</p></div></div>`, v = ind.venstre;
@@ -88,7 +105,21 @@ export function lavStart(C) {
     deltag() { const k = (T.kode || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!navnOk()) return; if (k.length < 5) { T.fejl = 'The code has five characters.'; return; } vent('Finding your friend', () => S.deltag(k, hvem()), () => { C.net = { ...C.net, vaert: false, tilstand: 'forbundet' }; }); },
     sammen() { C.luk(); C.intro(T.slags === 'nyt' ? D.TEKST?.indledningTo : null, () => S.sammen ? S.sammen({ ...hvem(), slags: T.slags }) : T.slags === 'gemt' ? S.fortsaet?.(hvem()) : S.nyt?.(hvem())); },
     forlad() { T.nr = (T.nr || 0) + 1; T.vent = T.fejl = ''; const gaest = C.net.vaert === false; C.net = { tilstand: 'alene' }; S.forladRum?.(); if (gaest && C.iSpil) { C.luk(); C.vis('start'); } },
-    async delKode() { const t = `Come and keep the fire alive with me in Hold the Ember. The code is ${C.net.kode}`; try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e?.name === 'AbortError') return; } try { await navigator.clipboard.writeText(C.net.kode); T.kopi = true; } catch { T.fejl = ''; } C.tegnTavle(); },
+    async delKode() { const t = `Come and keep the fire alive with me in Hold the Ember. The code is ${C.net.kode}`; try { if (navigator.share) { await navigator.share(web ? { text: t, url: location.origin + location.pathname } : { text: t }); return; } } catch (e) { if (e?.name === 'AbortError') return; } try { await navigator.clipboard.writeText(C.net.kode); T.kopi = true; } catch { T.fejl = ''; } C.tegnTavle(); },
+    async kopiGem() {
+      const g = G(), felt = document.querySelector('.gv textarea.gem'); g.fejl = ''; if (felt) { felt.focus(); felt.setSelectionRange(0, felt.value.length); let k = false; try { k = document.execCommand('copy'); } catch {} if (k) { g.kopi = true; return; } }
+      const tekst = Promise.resolve().then(() => S.eksporterGem()); tekst.catch(() => {});
+      try { await kopier(tekst); g.kopi = true; } catch { try { g.ud = await tekst; } catch { g.fejl = 'Your save could not be read. Try again.'; } } C.tegnTavle();
+    },
+    hentGem() { const g = G(); g.ok = ''; g.fejl = g.ind.trim() ? '' : 'Paste your save first.'; if (!g.fejl) T.sikker = 'hentGem'; },
+    async hentGemJa() {
+      const g = G(); if (g.vent) return; g.vent = true;
+      try { const r = await S.importerGem(g.ind.trim()); g.ind = ''; g.ok = r ? `Save loaded: ${sted(r).toLowerCase()}.` : 'Callings and amber loaded. There was no saved game in it.'; } catch (e) { g.fejl = e?.message || 'That save could not be loaded.'; } g.vent = false; C.tegnTavle(); C.tegnForside();
+    },
+    async laasOp() {
+      const g = G(), kode = g.kode.trim(); if (!kode || g.venter) return; g.venter = true; g.laasFejl = '';
+      try { if (await S.laasOp(kode) === true) { C.oplaast = true; g.kode = ''; } else g.laasFejl = 'That code is not right.'; } catch { g.laasFejl = 'The code could not be checked. Try again.'; } g.venter = false; C.tegnTavle();
+    },
     indstil: (k, v) => C.indstil(k, v), afslut() { C.luk(); S.afslut?.(); C.vis('start'); }, igen() { S.afslut?.(); C.vis('start'); C.aabn('kald', { til: 'nyt' }); }, hjem() { S.afslut?.(); C.vis('start'); }, videre() { C.slut(null); },
   };
   return { forside, TAVLE, GOER };

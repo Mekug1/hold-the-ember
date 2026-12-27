@@ -58,7 +58,7 @@ export function lavUI(opt = {}) {
   const html = (el, v) => gl(el, 'h', v) && (el.innerHTML = v), tekst = (el, v) => gl(el, 't', v) && (el.textContent = v), vis_ = (el, v) => gl(el, 'v', !!v) && (el.hidden = !v), kl = (el, k, v) => gl(el, 'c' + k, !!v) && el.classList.toggle(k, !!v);
   const bred = (el, v) => { v = cl(v, 0, 1).toFixed(3); gl(el, 'b', v) && (el.style.transform = `scaleX(${v})`); }, klar = (el, v) => { v = v.toFixed(2); gl(el, 'o', v) && (el.style.opacity = v); }, ring = (el, v) => { v = Math.round(cl(v, 0, 1) * 100); gl(el, 'r', v) && (el.querySelector('.ring circle').style.strokeDashoffset = 100 - v); };
 
-  const C = { D, V, M: null, ind: hentInd(), meta: meta || { rav: 0, kl: {}, ejet: Object.keys(D.KLASSER).filter(k => !D.KLASSER[k].pris), bed: {}, opg: null }, start, net: { tilstand: 'alene' }, tilstand: { arg: {} }, eget: forsidebillede, iSpil: false, sammen: false };
+  const C = { D, V, M: null, ind: hentInd(), meta: meta || { rav: 0, kl: {}, ejet: Object.keys(D.KLASSER).filter(k => !D.KLASSER[k].pris), bed: {}, opg: null }, start, net: { tilstand: 'alene' }, tilstand: { arg: {} }, eget: forsidebillede, platform: opt.platform || 'claude', iSpil: false, sammen: false };
   let tavle = null, ts = 1, ks = 1, yaw = 0, vedSlut = null, peger = false, tegnT = 0, hudT = 1, kortSe = null, hpFoer = null, holder = false, introF = null, slutVist = false, venteTegn = false;
   const T = C.tilstand, touch = lavTouch({ felt: E.felt, pind: E.pind, knop: E.knop, angreb: E.angrib, kan: () => C.iSpil && !tavle && !introF, venstre: () => C.ind.venstre, skala: () => ks, foelsom: () => C.ind.foelsom, vendY: () => C.ind.vendY, autoLoeb: () => C.ind.autoLoeb, foelg: () => C.ind.foelg, sigt: () => C.M ? bygger.sigt(C.M.S.p) : 0, vedKig: () => bygger.kiggede(), vedTast });
   const lydNu = n => { try { typeof lyd === 'function' ? lyd(n) : lyd?.spil?.(n); } catch {} }, klik = () => lydNu('klik'), bygger = lavByg({ D, lyd: n => lydNu(n) });
@@ -98,7 +98,7 @@ export function lavUI(opt = {}) {
   function drejByg() { bygger.drej(); hudT = 1; klik(); }
 
   // ---------- tavler ----------
-  function aabn(n, arg = {}) { hold(false); touch.slipAlt(); bygger.stop(); klik(); const foer = tavle; tavle = n; Object.assign(T, { arg, fane: arg.fane || null, valgt: null, antal: null, sikker: null, kopi: false, orden: null }); if (n !== foer && !(foer === 'kald' && n === 'ven')) T.fejl = ''; if (n === 'fisk') GOER.kast(); if (n === 'kort') kortSe = null; tegnTavle(true); if (foer !== n) { sidst.delete(E.slor); const k = E.slor.querySelector('.gv-krop'); if (k) k.scrollTop = 0; } }
+  function aabn(n, arg = {}) { hold(false); touch.slipAlt(); bygger.stop(); klik(); const foer = tavle; tavle = n; Object.assign(T, { arg, fane: arg.fane || null, valgt: null, antal: null, sikker: null, gem: null, kopi: false, orden: null }); if (n !== foer && !(foer === 'kald' && n === 'ven')) T.fejl = ''; if (n === 'fisk') GOER.kast(); if (n === 'kort') kortSe = null; tegnTavle(true); if (foer !== n) { sidst.delete(E.slor); const k = E.slor.querySelector('.gv-krop'); if (k) k.scrollTop = 0; } }
   function luk() { if (!tavle) return; tavle = null; vis_(E.slor, false); E.slor.innerHTML = ''; tegnForside(); }
   C.tegnTavle = tegnTavle; C.tegnForside = tegnForside;
   function tegnTavle(ny) {
@@ -111,8 +111,8 @@ export function lavUI(opt = {}) {
   }
   Object.assign(GOER, { luk, foelg: id => { mis.foelg(id); luk(); }, visKort() { const s = mis.sted; aabn('kort'); if (s) kortSe = { x: s.x, z: s.z, m: 2.2 }; }, fane: f => { T.fane = f; T.valgt = T.antal = null; E.slor.querySelector('.gv-krop').scrollTop = 0; }, zoom: z => { if (kortSe) kortSe.m = cl(kortSe.m * z, .35, 6); } });
   R.addEventListener('click', e => { const b = e.target.closest?.('[data-h]'); if (!b || b.disabled || !R.contains(b)) { if (e.target === E.slor && tavle !== 'alter') luk(); return; } const f = GOER[b.dataset.h]; if (!f) return; if (b.dataset.h !== 'luk') klik(); T.sikker = null; peger = false; f(...JSON.parse(b.dataset.a || '[]')); tegnTavle(); });
-  R.addEventListener('input', e => { const k = e.target.dataset?.s; if (!k) return; const v = e.target.type === 'range' ? +e.target.value : e.target.value; if (k === 'antal') { T.antal = v; const b = e.target.parentElement; b.querySelector('.vn').textContent = v; b.children[0].disabled = v <= 1; b.children[2].disabled = v >= +e.target.max; return; } if (k === 'kode') { T.kode = e.target.value = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); return; } C.indstil(k, v); });
-  R.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.s) { e.target.blur(); if (e.target.dataset.s === 'kode') { GOER.deltag(); tegnTavle(true); } } });
+  R.addEventListener('input', e => { const k = e.target.dataset?.s; if (!k) return; const v = e.target.type === 'range' ? +e.target.value : e.target.value; if (k === 'antal') { T.antal = v; const b = e.target.parentElement; b.querySelector('.vn').textContent = v; b.children[0].disabled = v <= 1; b.children[2].disabled = v >= +e.target.max; return; } if (k === 'kode') { T.kode = e.target.value = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); return; } if (k === 'gemUd') return; if (k === 'gem' || k === 'laas') { (T.gem ||= { ind: '', kode: '' })[k === 'gem' ? 'ind' : 'kode'] = v; return; } C.indstil(k, v); });
+  R.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.s) { e.target.blur(); if (e.target.dataset.s === 'kode') { GOER.deltag(); tegnTavle(true); } const g = { gem: 'hentGem', laas: 'laasOp' }[e.target.dataset.s]; if (g) { T.sikker = null; GOER[g](); tegnTavle(true); } } });
   E.slor.addEventListener('pointerdown', () => { peger = true; }); const slipP = () => setTimeout(() => { peger = false; if (venteTegn) { venteTegn = false; tegnTavle(); } }, 60); addEventListener('pointerup', slipP); addEventListener('pointercancel', slipP);
 
   function kortTouch(fl) {
@@ -132,7 +132,7 @@ export function lavUI(opt = {}) {
   }
   const ro = new ResizeObserver(placer); ro.observe(R); placer();
   // iOS: ingen lup, ingen zoom, ingen sidevis rulning, mens man spiller
-  const stop = e => e.preventDefault(); for (const t of ['touchstart', 'touchmove']) E.hud.addEventListener(t, stop, { passive: false }); for (const t of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu']) R.addEventListener(t, stop, { passive: false });
+  const stop = e => e.preventDefault(); for (const t of ['touchstart', 'touchmove']) E.hud.addEventListener(t, stop, { passive: false }); for (const t of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu']) R.addEventListener(t, e => { if (!e.target.closest?.('input,textarea')) stop(e); }, { passive: false });
 
   // ---------- beskeder ----------
   const BLIV = 3200;
@@ -194,7 +194,7 @@ export function lavUI(opt = {}) {
     // tavler og kort tegnes sjældnere
     if (tavle) { if (tavle === 'fisk') { const s = T.sp, foer = s.trin; s.t -= dt; if (s.trin === 'vent' && s.t <= 0) { s.trin = 'bid'; s.t = .75 + .22 * ((M.bedst('stang')?.trin || 1) - 1); lydNu('klik'); } else if (s.trin === 'bid' && s.t <= 0) { s.trin = 'nej'; C.kald('fisk', false); } if (foer !== s.trin) { peger = false; tegnTavle(); } }
       if (tavle === 'kort') { const fl = E.slor.querySelector('.gv-kortflade'), b = fl.clientWidth, hh = fl.clientHeight; if (b) { kortSe ||= { x: P.zone === 'dyb' ? 0 : P.x * .5, z: P.zone === 'dyb' ? 0 : P.z * .5, m: cl(Math.min(b, hh) / (M.raekke() * 2.15), .35, 6) }; kort.stort(fl.firstChild, b, hh, M, kortSe, ande, mis.sted); } }
-      else if ((tegnT -= dt) <= 0) { tegnT = .25; tegnTavle(); }
+      else if ((tegnT -= dt) <= 0) { tegnT = .25; if (!doc.activeElement?.matches('.gv-indsaet input')) tegnTavle(); }
       if (hpFoer !== null && P.hp < hpFoer - 2) { const b = E.slor.firstElementChild; if (b) { b.classList.remove('ramt'); void b.offsetWidth; b.classList.add('ramt'); } }
     } else { const b = E.mini.clientWidth; if (b) kort.lille(E.mini, b, M, yaw, ande, mis.sted); } hpFoer = P.hp;
     if (S.slut && !slutVist) slut({ kilde: S.slut, rav: vedSlut?.rav });
