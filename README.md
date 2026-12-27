@@ -7,6 +7,6 @@ On iPhone or iPad: open the page in Safari, tap Share, then Add to Home Screen.
 ## Third-party work
 - three.js, MIT (`three/LICENSE`)
 - PeerJS, MIT (`peerjs/LICENSE`)
-- Textures and models: Poly Haven, CC0, and ez-tree, MIT (`grafik/assets/LICENS.md`)
+- Textures and models: Poly Haven, CC0, ez-tree, MIT, and WebXR Input Profiles (hands), MIT (`grafik/assets/LICENS.md`)
 - Sound recordings, CC0 (`lyd/KILDER.md`)
 - Grenze Gotisch and Alegreya Sans, SIL Open Font License 1.1 (`ui/OFL.txt`)
