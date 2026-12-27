@@ -31,13 +31,13 @@ export function lavKort({ D, V }) {
   }
   function pilePaa(g, x, y, a, s, f) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = f; g.strokeStyle = '#10211f'; g.lineWidth = s * .22; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .75, s * .8); g.lineTo(0, s * .4); g.lineTo(-s * .75, s * .8); g.closePath(); g.stroke(); g.fill(); g.restore(); }
   // Missionens mål: en guldrude, som intet andet på kortet ligner.
-  function rude(g, x, y, s) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = '#ffd34d'; g.strokeStyle = '#10211f'; g.lineWidth = 2.5; g.beginPath(); g.rect(-s * .72, -s * .72, s * 1.44, s * 1.44); g.stroke(); g.fill(); g.fillStyle = '#7a3a10'; g.fillRect(-s * .24, -s * .24, s * .48, s * .48); g.restore(); }
+  function rude(g, x, y, s, f = '#ffd34d', kerne = '#7a3a10') { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = f; g.strokeStyle = '#10211f'; g.lineWidth = 2.5; g.beginPath(); g.rect(-s * .72, -s * .72, s * 1.44, s * 1.44); g.stroke(); g.fill(); g.fillStyle = kerne; g.fillRect(-s * .24, -s * .24, s * .48, s * .48); g.restore(); }
   function laerred(c, b, h) { const d = Math.min(devicePixelRatio || 1, 2.5), w = Math.round(b * d), q = Math.round(h * d); if (c.width !== w || c.height !== q) { c.width = w; c.height = q; } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, b, h); return g; }
   // Mulmet: alt uden for bålets rækkevidde er sort.
   function mulm(g, r, m) { g.beginPath(); g.rect(-9999, -9999, 19998, 19998); const n = 72; for (let i = 0; i <= n; i++) { const a = -i / n * Math.PI * 2, q = (r + Math.sin(a * 9) * 4 + Math.sin(a * 17) * 2) * m; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } g.fillStyle = 'rgba(9,18,20,.86)'; g.fill('evenodd'); }
 
   return {
-    lille(c, b, M, yaw, venner, maal) {
+    lille(c, b, M, yaw, venner, maal, blaa = []) {
       const g = laerred(c, b, b), P = M.S.p, ra = b / 2, m = ra / 46, co = Math.cos(yaw), si = Math.sin(yaw), til = (x, z) => { const dx = x - P.x, dz = z - P.z; return [ra + (-dx * co + dz * si) * m, ra - (dx * si + dz * co) * m]; };
       g.save(); g.beginPath(); g.arc(ra, ra, ra - 1, 0, 7); g.clip(); g.fillStyle = '#0d1b1c'; g.fillRect(0, 0, b, b);
       if (P.zone === 'dyb') { g.restore(); g.fillStyle = '#a9a0c8'; g.font = '700 13px GVsans'; g.textAlign = 'center'; g.fillText('The Underbarrow', ra, ra + 4); return; }
@@ -49,11 +49,12 @@ export function lavKort({ D, V }) {
       const kant = (x, z) => { let [a, e] = til(x, z); const dx = a - ra, dy = e - ra, d = Math.hypot(dx, dy), mx = ra - 7; if (d > mx) { a = ra + dx / d * mx; e = ra + dy / d * mx; } return [a, e]; };
       const [bx, by] = kant(0, 0); g.fillStyle = M.S.baal.b > 0 ? '#ff7a2f' : '#8b9490'; g.strokeStyle = '#10211f'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx, by - 6); g.quadraticCurveTo(bx + 7, by + 3, bx, by + 5); g.quadraticCurveTo(bx - 7, by + 3, bx, by - 6); g.stroke(); g.fill();
       for (const q of venner) if (q.zone !== 'dyb') { const [a, e] = kant(q.x, q.z); g.fillStyle = q.nede > 0 ? '#e2586a' : '#6cc6e0'; g.beginPath(); g.arc(a, e, 4.200, 0, 7); g.stroke(); g.fill(); }
+      for (const q of blaa) { const [a, e] = kant(q.x, q.z); rude(g, a, e, 4.8, '#4d8dff', '#eaf2ff'); }
       if (maal) { const [a, e] = kant(maal.x, maal.z); rude(g, a, e, 6); }
       pilePaa(g, ra, ra, yaw - P.a, 6.5, '#fff6df'); g.restore();
     },
     // Det store kort har nord opad og kan trækkes og zoomes. se = {x,z,m}
-    stort(c, b, h, M, se, venner, maal) {
+    stort(c, b, h, M, se, venner, maal, blaa = []) {
       const g = laerred(c, b, h), P = M.S.p, m = se.m, X = x => b / 2 + (x - se.x) * m, Y = z => h / 2 + (z - se.z) * m; g.fillStyle = '#0a1517'; g.fillRect(0, 0, b, h);
       g.save(); g.translate(X(0), Y(0)); g.drawImage(hent(M.W), -RAD * m, -RAD * m, RAD * 2 * m, RAD * 2 * m); mulm(g, M.raekke(), m);
       if (M.sikker() > 0) { g.beginPath(); g.arc(0, 0, M.sikker() * m, 0, 7); g.strokeStyle = 'rgba(255,190,90,.9)'; g.lineWidth = 2; g.stroke(); } g.restore();
@@ -61,6 +62,7 @@ export function lavKort({ D, V }) {
       for (const q of maerker(M)) { const x = X(q.x), y = Y(q.z); g.fillStyle = q.f; g.strokeStyle = '#10211f'; g.lineWidth = 2; g.beginPath(); if (q.i === 'hus') g.rect(x - 3.500, y - 3.500, 7, 7); else if (q.i === 'rune') { g.moveTo(x - 6, y + 6); g.lineTo(x - 4, y - 6); g.lineTo(x + 4, y - 7); g.lineTo(x + 6, y + 6); g.closePath(); } else g.arc(x, y, 5.500, 0, 7); g.stroke(); g.fill(); if (q.n && (m > 2 || Math.hypot(q.x, q.z) > 34)) navn(q.n, x, y + 21); }
       g.fillStyle = M.S.baal.b > 0 ? '#ff7a2f' : '#8b9490'; g.strokeStyle = '#10211f'; g.lineWidth = 2; const x = X(0), y = Y(0); g.beginPath(); g.moveTo(x, y - 11); g.quadraticCurveTo(x + 12, y + 5, x, y + 8); g.quadraticCurveTo(x - 12, y + 5, x, y - 11); g.stroke(); g.fill(); navn('The fire', x, y + 23);
       for (const q of venner) if (q.zone !== 'dyb') { g.fillStyle = q.nede > 0 ? '#e2586a' : '#6cc6e0'; g.strokeStyle = '#10211f'; g.beginPath(); g.arc(X(q.x), Y(q.z), 7, 0, 7); g.stroke(); g.fill(); navn(q.navn, X(q.x), Y(q.z) - 12, '#bfe9f5'); }
+      for (const q of blaa) { rude(g, X(q.x), Y(q.z), 8, '#4d8dff', '#eaf2ff'); navn(q.navn, X(q.x), Y(q.z) - 14, '#b9d2ff'); }
       if (maal) { rude(g, X(maal.x), Y(maal.z), 10 + Math.sin(performance.now() / 260) * 1.5); navn(maal.navn || 'Mission', X(maal.x), Y(maal.z) - 17, '#ffd873'); }
       if (P.zone !== 'dyb') pilePaa(g, X(P.x), Y(P.z), Math.PI - P.a, 10, '#fff6df');
     },

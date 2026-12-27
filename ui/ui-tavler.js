@@ -61,8 +61,8 @@ export function lavTavler(C) {
       const rang = o => har(o) ? 3 : o.lv > lv ? 2 : m.raad(o.pris) ? 0 : 1, l = D.OPSKRIFT.filter(o => o.faar === f).map((o, i) => ({ o, i, r: rang(o) }));
       // Rækkefølgen fryses, mens fanen er åben, så knappen ikke flytter sig under fingeren.
       const nk = f + S.baenk; if (T.orden?.nk !== nk) T.orden = { nk, l: [...l].sort((a, b) => a.r - b.r || a.o.lv - b.o.lv || a.i - b.i).map(x => x.o.id) }; l.sort((a, b) => T.orden.l.indexOf(a.o.id) - T.orden.l.indexOf(b.o.id));
-      const krop = (op ? `<div class="gv-raek">${svg('hammer')}<div class="m"><b>Workbench level ${S.baenk}</b><p>The next level unlocks new recipes.</p>${pris(op)}</div>${kp('Upgrade', 'gor', ['baenk'], { fra: !m.raad(op) })}</div>` : '')
-        + l.map(({ o, r }) => `<div class="gv-raek ${r > 1 ? 'svag' : ''}">${I(o.id)}<div class="m"><b>${navn(o.id)}${antalTekst(o.antal || 1)}</b><p>${om(o.id)}</p>${r < 3 ? pris(o.pris) : ''}</div>${r === 3 ? '<b>Owned</b>' : r === 2 ? `<b>Needs<br>level ${o.lv}</b>` : kp('Make', 'gor', ['lav', o.id], { fra: r === 1 })}</div>`).join('');
+      const krop = (op ? `<div class="gv-raek">${svg('hammer')}<div class="m"><b>Workbench level ${S.baenk}</b><p>The next level unlocks new recipes.</p>${pris(op)}</div>${m.raad(op) ? kp('Upgrade', 'gor', ['baenk']) : C.spor.knap('baenk')}</div>` : '')
+        + l.map(({ o, r }) => `<div class="gv-raek ${r > 1 ? 'svag' : ''}">${I(o.id)}<div class="m"><b>${navn(o.id)}${antalTekst(o.antal || 1)}</b><p>${om(o.id)}</p>${r < 3 ? pris(o.pris) : ''}</div>${r === 3 ? '<b>Owned</b>' : r === 2 ? `<div class="gv-sidst"><b>Needs level ${o.lv}</b>${C.spor.knap(o.id)}</div>` : r === 1 ? C.spor.knap(o.id) : kp('Make', 'gor', ['lav', o.id])}</div>`).join('');
       return { titel: 'Workbench', faner: Object.entries(GR).filter(([k]) => D.OPSKRIFT.some(o => o.faar === k)), fane: f, krop };
     },
     baal() {
